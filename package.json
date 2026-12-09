@@ -1,0 +1,13 @@
+{
+  "name": "orc-xxtouch-vision",
+  "version": "1.0.0",
+  "description": "Vision OCR + AI server độc lập cho XXTouch (cổng 3011) — không phụ thuộc server 3001",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/",
+    "bench": "node bench/load.js"
+  },
+  "engines": { "node": ">=20.0.0" }
+}

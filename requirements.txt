@@ -1,0 +1,13 @@
+# Thư viện Python cho worker OCR/AI (cài vào .venv của project).
+# torch/torchvision bản CPU lấy từ index riêng của PyTorch.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+rapidocr==3.10.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+pillow==13.0.0
+python-bidi==0.6.12
+easyocr==1.7.2
+anthropic==2.14.0

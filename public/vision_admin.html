@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision OCR</title>
+<style>
+:root{
+  --primary:#0078FF;--primary-hover:#0066DD;--primary-light:#EAF3FF;
+  --bg:#F5F7FA;--surface:#FFFFFF;--sidebar:#111827;--text:#111827;--text-2:#64748B;--muted:#94A3B8;
+  --border:#E5E7EB;--border-hover:#CBD5E1;--success:#16A34A;--warning:#B45309;--danger:#DC2626;--info:#0284C7;
+  --success-bg:#DCFCE7;--warning-bg:#FEF3C7;--danger-bg:#FEE2E2;--info-bg:#E0F2FE;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:12px;
+}
+:root[data-theme="dark"]{
+  --primary:#3B93FF;--primary-hover:#5AA5FF;--primary-light:#10243F;
+  --bg:#0B1220;--surface:#111A2B;--sidebar:#070C16;--text:#E5E7EB;--text-2:#9AA6B8;--muted:#6B778A;
+  --border:#1F2A3D;--border-hover:#2C3A52;--success:#22C55E;--warning:#F59E0B;--danger:#F87171;--info:#38BDF8;
+  --success-bg:#0F2E1C;--warning-bg:#33270A;--danger-bg:#3A1515;--info-bg:#0B2A3A;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --primary:#3B93FF;--primary-hover:#5AA5FF;--primary-light:#10243F;
+  --bg:#0B1220;--surface:#111A2B;--sidebar:#070C16;--text:#E5E7EB;--text-2:#9AA6B8;--muted:#6B778A;
+  --border:#1F2A3D;--border-hover:#2C3A52;--success:#22C55E;--warning:#F59E0B;--danger:#F87171;--info:#38BDF8;
+  --success-bg:#0F2E1C;--warning-bg:#33270A;--danger-bg:#3A1515;--info-bg:#0B2A3A;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 14px/20px var(--font)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:var(--sidebar);color:#CBD5E1;padding:0 12px;display:flex;flex-direction:column;min-width:0}
+.brand{height:64px;display:flex;align-items:center;gap:10px;padding:0 8px;color:#fff;font-weight:700;font-size:16px;border-bottom:1px solid rgba(255,255,255,.06);flex:none}
+.brand .dot{width:28px;height:28px;border-radius:8px;background:#0078FF;display:grid;place-items:center}
+.brand .dot svg{width:16px;height:16px}
+.nav{margin-top:12px;display:flex;flex-direction:column;gap:4px}
+.nav button{height:40px;border:0;background:transparent;color:#CBD5E1;text-align:left;padding:10px 12px;border-radius:var(--r-md);cursor:pointer;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav button.on{background:#0078FF;color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .cnt{margin-left:auto;font-size:11px;background:rgba(255,255,255,.12);border-radius:999px;padding:0 7px;line-height:18px}
+.side .foot{margin-top:auto;padding:12px 8px;font-size:12px;color:#64748B}
+.main{display:flex;flex-direction:column;min-width:0}
+.head{min-height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px 12px;padding:10px 24px;flex-wrap:wrap}
+.head h1{font-size:18px;margin:0;font-weight:600;flex:1 1 120px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.content{padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;min-width:0}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:600}
+.grid{display:grid;gap:16px;min-width:0}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi .l{color:var(--text-2);font-size:13px}.kpi .v{font-size:24px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums;line-height:30px}.kpi .s{color:var(--text-2);font-size:12px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--primary-light);color:var(--primary);white-space:nowrap}
+.badge.ok{background:var(--success-bg);color:var(--success)}.badge.warn{background:var(--warning-bg);color:var(--warning)}.badge.err{background:var(--danger-bg);color:var(--danger)}.badge.mute{background:var(--bg);color:var(--text-2)}
+.dotst{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.btn{height:38px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--border-hover)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}.btn.pri:hover{background:var(--primary-hover)}
+.btn.danger{color:var(--danger)}.btn.sm{height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input[type=text],input[type=password],input[type=number],input[type=search],select,textarea{height:40px;border:1px solid var(--border);border-radius:var(--r-md);padding:0 12px;background:var(--surface);outline:none;min-width:0;max-width:100%}
+textarea{height:auto;padding:10px 12px;font-family:var(--mono);font-size:12px;resize:vertical;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-width:0}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field label{font-size:13px;color:var(--text-2);font-weight:500}
+.tw{overflow-x:auto;min-width:0;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse}
+th{height:44px;text-align:left;font-size:13px;font-weight:600;color:var(--text-2);border-bottom:1px solid var(--border);padding:0 12px;white-space:nowrap}
+td{height:48px;border-bottom:1px solid var(--border);padding:8px 12px;vertical-align:middle}
+tbody tr:hover td{background:var(--bg)}
+tr.click{cursor:pointer}
+.mono{font-family:var(--mono);font-size:12px}
+.empty{padding:32px;text-align:center;color:var(--text-2)}
+.drop{border:2px dashed var(--border);border-radius:var(--r-lg);padding:28px;text-align:center;color:var(--text-2);cursor:pointer}
+.drop.over{border-color:var(--primary);background:var(--primary-light)}
+.viewer{position:relative;background:repeating-conic-gradient(var(--bg) 0 25%,var(--surface) 0 50%) 0 0/20px 20px;border-radius:var(--r-md);overflow:auto;max-height:72vh;border:1px solid var(--border)}
+.viewer canvas{display:block;max-width:100%;height:auto;cursor:crosshair}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.items{max-height:72vh;overflow:auto}
+.sw{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--border);vertical-align:middle}
+.hidden{display:none!important}
+.toast{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:calc(100vw - 40px)}
+.toast div{background:var(--sidebar);color:#fff;padding:10px 14px;border-radius:var(--r-md);font-size:13px;max-width:360px}
+.toast .e{background:#B91C1C}.toast .s{background:#15803D}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.modal{background:var(--surface);border-radius:var(--r-xl);padding:24px;width:min(420px,100%);border:1px solid var(--border)}
+.modal h3{margin:0 0 8px;font-size:16px}.modal p{margin:0 0 20px;color:var(--text-2)}.modal .row{justify-content:flex-end}
+.pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;margin:0;overflow:auto}
+.conf{font-variant-numeric:tabular-nums;color:var(--text-2)}
+.hint{color:var(--text-2);font-size:13px;margin:0}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:var(--r-lg);padding:12px 16px;border:1px solid var(--border)}
+.banner.err{background:var(--danger-bg);color:var(--danger);border-color:transparent}.banner.warn{background:var(--warning-bg);color:var(--warning);border-color:transparent}
+.skel{background:linear-gradient(90deg,var(--bg),var(--border),var(--bg));background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:6px;height:14px}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+/* chi tiết thiết bị */
+.drawer{position:fixed;inset:0;z-index:40;display:flex;justify-content:flex-end;background:rgba(15,23,42,.35)}
+.drawer .panel{width:min(560px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+.drawer .ph{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.drawer .ph h3{margin:0;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .pb{padding:20px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 12px;font-size:13px}.kv dt{color:var(--text-2)}.kv dd{margin:0;word-break:break-word}
+.shot{max-width:100%;max-height:420px;border-radius:var(--r-md);border:1px solid var(--border);display:block;margin:0 auto;background:var(--bg)}
+.loglist{font-family:var(--mono);font-size:12px;max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md)}
+.loglist div{padding:6px 10px;border-bottom:1px solid var(--border);display:flex;gap:8px}
+.loglist time{color:var(--text-2);flex:none}
+.lv-error{color:var(--danger)}.lv-warn{color:var(--warning)}
+.ev{display:grid;grid-template-columns:86px 170px minmax(0,1fr);gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px;align-items:baseline}
+.ev time{color:var(--text-2);font-variant-numeric:tabular-nums}
+.ev .t{font-family:var(--mono);font-size:12px}
+.ev .ooo{color:var(--warning);font-size:11px;margin-left:6px}
+.evlist{max-height:70vh;overflow:auto}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px}
+.login{max-width:400px;margin:10vh auto;padding:0 16px}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:0;z-index:30;flex-direction:row;align-items:center;padding:0 8px;overflow-x:auto}
+  .brand{border:0;height:52px;padding:0 4px}.brand span{display:none}
+  .nav{flex-direction:row;margin:0}.nav button{padding:8px 10px}.nav button .lbl{display:none}.nav .cnt{margin-left:0}
+  .side .foot{display:none}
+  .head{padding:10px 16px}.content{padding:16px}.g2{grid-template-columns:minmax(0,1fr)}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi .v{font-size:20px}
+  /* bảng thiết bị trên màn hình nhỏ: chỉ giữ Thiết bị · Kết nối · Trạng thái · Heartbeat (chi tiết xem trong drawer) */
+  .devtable th:nth-child(4),.devtable td:nth-child(4),.devtable th:nth-child(6),.devtable td:nth-child(6),.devtable th:nth-child(7),.devtable td:nth-child(7){display:none}
+  .devtable td,.devtable th{padding-left:8px;padding-right:8px}
+  .card{padding:16px}.kv{grid-template-columns:110px minmax(0,1fr)}
+  .ev{grid-template-columns:70px minmax(0,1fr)}.ev .dv{display:none}
+}
+</style>
+</head>
+<body>
+<!-- ĐĂNG NHẬP: key chỉ gửi 1 lần để lấy cookie HttpOnly, KHÔNG lưu vào trình duyệt -->
+<div id="loginView" class="login hidden">
+  <form class="card" id="loginForm" autocomplete="on">
+    <h2>Đăng nhập Vision OCR</h2>
+    <p class="hint" style="margin-bottom:16px">Nhập API key của server (trong <span class="mono">storage\api-key.txt</span> hoặc biến <span class="mono">VISION_API_KEY</span>). Phiên đăng nhập giữ 12 giờ.</p>
+    <input type="text" name="username" value="vision-admin" autocomplete="username" class="hidden" aria-hidden="true" tabindex="-1">
+    <div class="field"><label for="loginKey">API key</label><input type="password" id="loginKey" autocomplete="current-password" required></div>
+    <p class="hint" id="loginErr" role="alert" style="color:var(--danger);margin-top:8px"></p>
+    <button class="btn pri" type="submit" style="margin-top:12px;width:100%">Đăng nhập</button>
+  </form>
+</div>
+
+<div class="layout hidden" id="appView">
+  <aside class="side">
+    <div class="brand"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><span>Vision OCR</span></div>
+    <nav class="nav" id="nav" aria-label="Điều hướng">
+      <button data-tab="overview" aria-label="Tổng quan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg><span class="lbl">Tổng quan</span></button>
+      <button data-tab="devices" aria-label="Thiết bị"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="lbl">Thiết bị</span><span class="cnt" id="navDev">0</span></button>
+      <button data-tab="events" aria-label="Sự kiện"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Sự kiện</span></button>
+      <button data-tab="ocr" aria-label="Thử OCR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M8 9h8M8 12h8M8 15h5"/></svg><span class="lbl">Thử OCR</span></button>
+      <button data-tab="color" aria-label="Màu XXTouch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="7" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg><span class="lbl">Màu XXTouch</span></button>
+      <button data-tab="screens" aria-label="Màn hình mẫu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg><span class="lbl">Màn hình mẫu</span></button>
+      <button data-tab="guide" aria-label="Hướng dẫn Lua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg><span class="lbl">Hướng dẫn Lua</span></button>
+    </nav>
+    <div class="foot">ORC_XXtouch · cổng 3011</div>
+  </aside>
+
+  <div class="main">
+    <header class="head">
+      <h1 id="title">Tổng quan</h1>
+      <div class="tools">
+        <span class="badge mute" id="stRt" role="status" aria-live="polite"><span class="dotst"></span><span>Realtime …</span></span>
+        <span class="badge mute" id="stOcr">OCR …</span>
+        <span class="badge mute" id="stAi">AI …</span>
+        <button class="btn sm" id="themeBtn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">◐</button>
+        <button class="btn sm" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="connBanner" class="banner warn hidden" role="alert"><span id="connBannerText"></span><button class="btn sm" id="connRetry">Thử lại ngay</button></div>
+
+      <!-- TỔNG QUAN -->
+      <section data-pane="overview">
+        <div class="grid g4">
+          <div class="card kpi"><div class="l">Thiết bị online</div><div class="v" id="kDev"><div class="skel" style="width:60px;height:24px"></div></div><div class="s" id="kDev2"> </div></div>
+          <div class="card kpi"><div class="l">Ảnh đã xử lý</div><div class="v" id="kDone"><div class="skel" style="width:60px;height:24px"></div></div><div class="s" id="kFail"> </div></div>
+          <div class="card kpi"><div class="l">OCR P50 / P95</div><div class="v" id="kLat"><div class="skel" style="width:90px;height:24px"></div></div><div class="s" id="kLat2"> </div></div>
+          <div class="card kpi"><div class="l">Hàng đợi · bộ nhớ</div><div class="v" id="kQueue"><div class="skel" style="width:60px;height:24px"></div></div><div class="s" id="kQueue2"> </div></div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card"><h2>Job Vision gần đây <span class="hint" style="font-weight:400">· cập nhật realtime</span></h2>
+            <div class="tw"><table><thead><tr><th>Job</th><th>Thiết bị</th><th>Chế độ</th><th>Trạng thái</th><th>Thời gian</th></tr></thead><tbody id="jobsTbl"><tr><td colspan="5" class="empty">Chưa có job nào</td></tr></tbody></table></div></div>
+          <div class="card"><h2>Engine</h2><div class="tw"><table><tbody id="engineTbl"><tr><td><div class="skel"></div></td></tr></tbody></table></div></div>
+        </div>
+      </section>
+
+      <!-- THIẾT BỊ -->
+      <section data-pane="devices" class="hidden">
+        <div class="grid g4">
+          <div class="card kpi"><div class="l">Tổng thiết bị</div><div class="v" id="dTotal">0</div><div class="s">đã từng kết nối</div></div>
+          <div class="card kpi"><div class="l">Online</div><div class="v" id="dOnline" style="color:var(--success)">0</div><div class="s" id="dOffRule">offline khi im lặng &gt; 45 giây</div></div>
+          <div class="card kpi"><div class="l">Đang chạy</div><div class="v" id="dRun">0</div><div class="s">online, status = running</div></div>
+          <div class="card kpi"><div class="l">Lỗi</div><div class="v" id="dErr" style="color:var(--danger)">0</div><div class="s">online, status = error</div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="row" style="margin-bottom:12px">
+            <label class="sr" for="dSearch">Tìm thiết bị</label>
+            <input type="search" id="dSearch" placeholder="Tìm theo ID, tên, IP…" style="flex:1 1 220px">
+            <label class="sr" for="dFilter">Lọc trạng thái</label>
+            <select id="dFilter"><option value="">Tất cả</option><option value="online">Online</option><option value="offline">Offline</option><option value="running">Đang chạy</option><option value="error">Lỗi</option></select>
+          </div>
+          <div class="tw"><table class="devtable"><thead><tr><th>Thiết bị</th><th>Kết nối</th><th>Trạng thái</th><th>Tác vụ</th><th>Heartbeat</th><th>Client</th><th>IP</th></tr></thead>
+            <tbody id="devTbl"><tr><td colspan="7" class="empty">Chưa có thiết bị nào gửi heartbeat. Xem tab "Hướng dẫn Lua" để bật <span class="mono">Vision.tick()</span> trong script.</td></tr></tbody></table></div>
+          <div class="pager"><span class="hint" id="dPageInfo"></span><button class="btn sm" id="dPrev" aria-label="Trang trước">‹</button><button class="btn sm" id="dNext" aria-label="Trang sau">›</button></div>
+        </div>
+      </section>
+
+      <!-- SỰ KIỆN -->
+      <section data-pane="events" class="hidden">
+        <div class="card">
+          <div class="row" style="margin-bottom:12px">
+            <label class="sr" for="eType">Loại sự kiện</label>
+            <select id="eType"><option value="">Mọi loại</option><option value="device">Thiết bị (online/offline/trạng thái)</option><option value="device.log">Log</option><option value="device.error">Lỗi thiết bị</option><option value="vision.job">Job Vision</option><option value="device.screenshot">Ảnh chụp</option><option value="task.progress">Tiến độ tác vụ</option></select>
+            <label class="sr" for="eDev">Lọc thiết bị</label>
+            <input type="search" id="eDev" placeholder="Lọc theo device_id" style="flex:1 1 180px">
+            <label class="row hint" style="gap:6px"><input type="checkbox" id="eHideHb" checked> Ẩn heartbeat</label>
+            <button class="btn sm" id="ePause" aria-pressed="false">Tạm dừng</button>
+          </div>
+          <p class="hint" id="eInfo" style="margin-bottom:8px"></p>
+          <div class="evlist" id="evList"><div class="empty">Đang chờ sự kiện…</div></div>
+        </div>
+      </section>
+
+      <!-- THỬ OCR -->
+      <section data-pane="ocr" class="hidden">
+        <div class="card">
+          <div class="row">
+            <div class="field"><label for="oMode">Chế độ</label><select id="oMode"><option value="ocr">OCR</option><option value="auto" selected>Tự động (OCR, AI khi cần)</option><option value="deep">Phân tích sâu (OCR + AI)</option></select></div>
+            <div class="field"><label for="oLang">Ngôn ngữ</label><select id="oLang">
+              <option value="auto">Tự nhận diện</option><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option>
+              <option value="ko">한국어</option><option value="th">ไทย</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option></select></div>
+            <div class="field" style="flex:1 1 180px"><label for="oExpect">Màn hình mong đợi (tuỳ chọn)</label><input type="text" id="oExpect" placeholder="vd: login"></div>
+            <div class="field"><span class="hint">&nbsp;</span><button class="btn pri" id="oRun" disabled>Phân tích</button></div>
+          </div>
+          <div class="drop" id="oDrop" role="button" tabindex="0" style="margin-top:16px">Kéo thả ảnh chụp màn hình vào đây, hoặc bấm để chọn file (PNG, JPEG, WEBP)</div>
+          <input type="file" id="oFile" accept="image/png,image/jpeg,image/webp" class="hidden">
+        </div>
+        <div class="split" style="margin-top:16px">
+          <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Ảnh</h2><span class="hint" id="oPick">Bấm lên ảnh để lấy màu</span></div><div class="viewer"><canvas id="oCanvas" aria-label="Ảnh đang phân tích"></canvas></div></div>
+          <div class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Kết quả</h2><span id="oMeta" class="hint"></span></div>
+            <div id="oSummary"></div>
+            <div class="items tw"><table><thead><tr><th>Chữ</th><th>Tin cậy</th><th>Vị trí</th></tr></thead><tbody id="oItems"><tr><td colspan="3" class="empty">Chưa có kết quả</td></tr></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÀU -->
+      <section data-pane="color" class="hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <p class="hint" style="max-width:720px">Mở ảnh, bấm vào các điểm đặc trưng để tạo bộ màu XXTouch <span class="mono">{x, y, 0xRRGGBB}</span> cho <span class="mono">screen.is_colors</span> / <span class="mono">screen.find_color</span>.</p>
+            <div class="row"><button class="btn" id="cOpen">Mở ảnh</button><button class="btn" id="cAuto" disabled>Tự sinh 16 điểm</button><button class="btn danger" id="cClear">Xoá điểm</button></div>
+          </div>
+          <input type="file" id="cFile" accept="image/png,image/jpeg,image/webp" class="hidden">
+        </div>
+        <div class="split" style="margin-top:16px">
+          <div class="card"><div class="viewer"><canvas id="cCanvas" aria-label="Ảnh lấy màu"></canvas></div><p class="hint" id="cEmpty" style="margin-top:12px">Chưa mở ảnh. Nên dùng ảnh PNG chụp nguyên màn hình (JPEG làm lệch màu).</p></div>
+          <div class="card">
+            <h2>Điểm màu (<span id="cCount">0</span>)</h2>
+            <div class="items tw" style="max-height:300px"><table><thead><tr><th>#</th><th>x</th><th>y</th><th>Màu</th><th></th></tr></thead><tbody id="cTbl"></tbody></table></div>
+            <div class="row" style="margin:16px 0 8px;justify-content:space-between"><h2 style="margin:0">Mã Lua</h2>
+              <div class="row"><label class="hint" for="cSim">Độ giống</label><input type="number" id="cSim" value="90" min="1" max="100" style="width:80px"><button class="btn sm" id="cCopy">Sao chép</button></div></div>
+            <label class="sr" for="cLua">Mã Lua</label><textarea id="cLua" rows="10" readonly></textarea>
+            <div class="row" style="margin-top:12px"><button class="btn" id="cTest" disabled>Kiểm tra trên server</button><span class="hint" id="cTestRes"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MÀN HÌNH MẪU -->
+      <section data-pane="screens" class="hidden">
+        <div class="card">
+          <h2>Thêm màn hình mẫu</h2>
+          <p class="hint" style="margin-bottom:12px">Server tự chọn các điểm màu ổn định của ảnh; sau đó mọi kết quả phân tích sẽ có <span class="mono">screen.name</span> khi khớp.</p>
+          <div class="row">
+            <label class="sr" for="sName">Tên màn hình</label><input type="text" id="sName" placeholder="Tên (vd: login_fb)" style="flex:1 1 180px">
+            <label class="sr" for="sPts">Số điểm</label><input type="number" id="sPts" value="32" min="6" max="120" style="width:90px" title="Số điểm">
+            <button class="btn" id="sPick">Chọn ảnh…</button><span class="hint" id="sFileName">Chưa chọn</span>
+            <button class="btn pri" id="sAdd" disabled>Lưu mẫu</button>
+          </div>
+          <input type="file" id="sFile" accept="image/png,image/jpeg,image/webp" class="hidden">
+        </div>
+        <div class="card" style="margin-top:16px"><h2>Danh sách</h2><div class="tw"><table><thead><tr><th>Tên</th><th>Kích thước</th><th>Số điểm</th><th>Độ giống</th><th>Ngày tạo</th><th></th></tr></thead><tbody id="sTbl"></tbody></table></div></div>
+      </section>
+
+      <!-- HƯỚNG DẪN -->
+      <section data-pane="guide" class="hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Gọi từ XXTouch</h2><a class="btn" href="/client/VisionClient.lua" target="_blank" rel="noopener">Tải VisionClient.lua</a></div>
+          <pre class="pre mono" id="gCode" style="margin-top:12px"></pre>
+          <p class="hint" style="margin-top:12px">Lần đầu nên chạy <span class="mono">Vision.selftest()</span> trên một máy để kiểm tra kết nối và API chụp màn hình.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- CHI TIẾT THIẾT BỊ -->
+<div class="drawer hidden" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle">
+  <div class="panel">
+    <div class="ph"><h3 id="drTitle">Thiết bị</h3><span class="badge" id="drSt"></span><button class="btn sm" id="drClose" aria-label="Đóng">✕</button></div>
+    <div class="pb">
+      <dl class="kv" id="drInfo"></dl>
+      <div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0;font-size:15px">Ảnh chụp gần nhất</h2><span class="hint" id="drShotMeta"></span></div><div id="drShot"><p class="hint">Chưa có ảnh. Thiết bị gửi bằng <span class="mono">Vision.sendScreenshot()</span>.</p></div></div>
+      <div><h2 style="margin:0 0 8px;font-size:15px">Log (100 dòng gần nhất)</h2><div class="loglist" id="drLogs"><div class="hint">Chưa có log</div></div></div>
+      <div><h2 style="margin:0 0 8px;font-size:15px">Dòng thời gian</h2><div class="loglist" id="drTl"></div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const API = '/api/v1/vision';
+  const pref = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };  // chỉ lưu tuỳ chọn giao diện, KHÔNG lưu key
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('vi-VN'));
+  const hex6 = (c) => '0x' + (c >>> 0).toString(16).padStart(6, '0');
+  const ago = (t) => { if (!t) return '–'; const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? s + ' giây trước' : s < 3600 ? Math.floor(s / 60) + ' phút trước' : Math.floor(s / 3600) + ' giờ trước'; };
+  const hhmmss = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour12: false });
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+  // ── theme ──
+  const th = pref.get('vision_theme'); if (th) document.documentElement.dataset.theme = th;
+  $('#themeBtn').onclick = () => {
+    const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; pref.set('vision_theme', nx);
+  };
+  try { localStorage.removeItem('vision_key'); } catch (_) {}   // dọn key do bản cũ lưu
+
+  function toast(msg, type = '') { const d = document.createElement('div'); d.className = type; d.textContent = msg; $('#toast').appendChild(d); setTimeout(() => d.remove(), 3500); }
+  function confirmDialog(title, text, okText = 'Xoá') {
+    return new Promise((resolve) => {
+      const bg = document.createElement('div'); bg.className = 'modal-bg';
+      bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button class="btn" data-a="0">Huỷ</button><button class="btn pri" data-a="1">${esc(okText)}</button></div></div>`;
+      const close = (v) => { bg.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = (e) => { if (e.key === 'Escape') close(false); };
+      bg.addEventListener('click', (e) => { if (e.target === bg) close(false); const a = e.target.dataset && e.target.dataset.a; if (a) close(a === '1'); });
+      document.addEventListener('keydown', onKey); document.body.appendChild(bg); bg.querySelector('[data-a="1"]').focus();
+    });
+  }
+
+  // ── API (cookie phiên, cùng origin) ──
+  async function api(path, opt = {}) {
+    const r = await fetch(API + path, { credentials: 'same-origin', ...opt });
+    let j = null; try { j = await r.json(); } catch (_) {}
+    if (r.status === 401) { showLogin(); throw Object.assign(new Error('Cần đăng nhập'), { status: 401 }); }
+    if (!r.ok && !(j && j.status)) throw Object.assign(new Error((j && j.error && j.error.message) || ('Lỗi HTTP ' + r.status)), { status: r.status });
+    return j;
+  }
+
+  // ── đăng nhập ──
+  function showLogin(msg) { RT.stop(); $('#appView').classList.add('hidden'); $('#loginView').classList.remove('hidden'); $('#loginErr').textContent = msg || ''; $('#loginKey').focus(); }
+  function showApp() { $('#loginView').classList.add('hidden'); $('#appView').classList.remove('hidden'); }
+  async function login(key) {
+    const r = await fetch(API + '/session', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+    if (!r.ok) { const j = await r.json().catch(() => null); throw new Error((j && j.error && j.error.message) || 'Đăng nhập thất bại'); }
+  }
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await login($('#loginKey').value.trim()); $('#loginKey').value = ''; start(); } catch (err) { $('#loginErr').textContent = err.message; }
+  });
+  $('#logoutBtn').onclick = async () => { try { await fetch(API + '/session', { method: 'DELETE', credentials: 'same-origin' }); } catch (_) {} showLogin(); };
+
+  // ── tabs ──
+  const TITLES = { overview: 'Tổng quan', devices: 'Thiết bị', events: 'Sự kiện', ocr: 'Thử OCR', color: 'Màu XXTouch', screens: 'Màn hình mẫu', guide: 'Hướng dẫn Lua' };
+  let curTab = 'overview';
+  function go(tab) {
+    if (!TITLES[tab]) tab = 'overview';
+    curTab = tab;
+    document.querySelectorAll('#nav button').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== tab));
+    $('#title').textContent = TITLES[tab]; pref.set('vision_tab', tab);
+    if (tab === 'screens') loadScreens();
+    if (tab === 'overview') Stats.kick();
+    if (tab === 'devices') renderDevices();
+    if (tab === 'events') renderEvents(true);
+  }
+  document.querySelectorAll('#nav button').forEach((b) => (b.onclick = () => go(b.dataset.tab)));
+
+  // ═══════════════ STORE + REALTIME ═══════════════
+  const S = { devices: new Map(), jobs: new Map(), events: [], lastId: 0, summary: null, synced: 0 };
+  const EV_MAX = 500, JOB_MAX = 50;
+
+  // MỘT connection manager cho toàn trang: EventSource + backoff có jitter + resync bằng snapshot
+  const RT = (() => {
+    let es = null, attempt = 0, timer = null, state = 'idle', stopped = true;
+    const setState = (s, extra = '') => {
+      state = s;
+      const el = $('#stRt'), txt = el.querySelector('span:last-child');
+      const map = { live: ['ok', 'Realtime'], connecting: ['warn', 'Đang kết nối…'], retry: ['warn', `Kết nối lại ${extra}`], down: ['err', 'Mất kết nối'] };
+      const [cls, t] = map[s] || ['mute', 'Realtime'];
+      el.className = 'badge ' + cls; txt.textContent = t;
+      el.title = S.synced ? 'Đồng bộ lần cuối ' + hhmmss(S.synced) : '';
+      $('#connBanner').classList.toggle('hidden', s === 'live' || s === 'connecting');
+      $('#connBannerText').textContent = s === 'down' ? 'Mất kết nối tới server. Dữ liệu trên trang có thể đã cũ.' : `Đang kết nối lại realtime (lần ${attempt})… dữ liệu sẽ tự đồng bộ khi có lại kết nối.`;
+    };
+    function open() {
+      if (stopped) return;
+      clearTimeout(timer);
+      if (es) { es.close(); es = null; }
+      setState(attempt ? 'retry' : 'connecting', attempt ? `(${attempt})` : '');
+      // Last-Event-ID tự gửi khi trình duyệt tự reconnect; ở đây mở thủ công nên truyền qua query
+      es = new EventSource(`${API}/stream${S.lastId ? '?last_event_id=' + S.lastId : ''}`);
+      es.onopen = () => { attempt = 0; setState('live'); };
+      es.onerror = () => {
+        if (es) { es.close(); es = null; }
+        attempt++;
+        const base = Math.min(30_000, 1000 * 2 ** Math.min(attempt - 1, 5));
+        const wait = Math.round(base / 2 + Math.random() * base / 2);          // jitter
+        setState(attempt > 5 ? 'down' : 'retry', `(${attempt})`);
+        timer = setTimeout(async () => {
+          // phiên hết hạn → /session báo, hiện đăng nhập thay vì reconnect mãi
+          try { const r = await fetch(API + '/session', { credentials: 'same-origin' }); const j = await r.json(); if (!j.authenticated) return showLogin('Phiên đăng nhập đã hết hạn'); } catch (_) {}
+          open();
+        }, wait);
+      };
+      es.addEventListener('hello', () => resync());
+      es.addEventListener('resync', () => resync());
+      for (const t of ['device.online', 'device.offline', 'device.heartbeat', 'device.status', 'device.log', 'device.error', 'task.progress', 'device.screenshot.available',
+                       'vision.job.created', 'vision.job.updated', 'vision.job.completed', 'vision.job.failed']) es.addEventListener(t, onMsg);
+    }
+    return {
+      start() { stopped = false; attempt = 0; open(); },
+      stop() { stopped = true; clearTimeout(timer); if (es) { es.close(); es = null; } },
+      now() { attempt = 0; open(); },
+      get state() { return state; },
+    };
+  })();
+  $('#connRetry').onclick = () => { RT.now(); Stats.kick(); };
+
+  async function resync() {
+    try {
+      const snap = await api('/snapshot');
+      S.devices.clear();
+      for (const d of snap.devices) S.devices.set(d.device_id, d);
+      S.summary = snap.summary; S.lastId = Math.max(S.lastId, snap.last_event_id); S.synced = Date.now();
+      const ev = await api('/events?limit=300');
+      S.events = ev.events.slice(-EV_MAX);
+      for (const e of S.events) if (e.event_type.startsWith('vision.job.')) applyJob(e);
+      renderAll();
+    } catch (_) {}
+  }
+
+  // Áp event: idempotent theo id (bỏ trùng / cũ hơn cái đã áp dụng); gom vẽ lại bằng requestAnimationFrame
+  let pendingDev = new Set(), pendingEv = [], rafOn = false, jobsDirty = false, summaryDirty = false;
+  function onMsg(m) {
+    let e; try { e = JSON.parse(m.data); } catch (_) { return; }
+    if (!e || typeof e.id !== 'number' || e.id <= S.lastId) return;
+    S.lastId = e.id; S.synced = Date.now();
+    const id = e.device_id, p = e.payload || {};
+    if (e.event_type === 'device.online' && p.device) { S.devices.set(id, p.device); pendingDev.add(id); summaryDirty = true; }
+    else if (id && S.devices.has(id)) {
+      const d = S.devices.get(id);
+      if (e.event_type === 'device.offline') { d.online = false; summaryDirty = true; }
+      else if (e.event_type === 'device.heartbeat') { d.online = true; d.last_seen = p.last_seen || e.received_at; if (p.status) d.status = p.status; if (p.task != null) d.task = p.task; d.heartbeat_count = (d.heartbeat_count || 0) + 1; }
+      else if (e.event_type === 'device.status' && !e.out_of_order) { d.status = p.status; if (p.task != null) d.task = p.task; summaryDirty = true; }
+      else if (e.event_type === 'device.screenshot.available') d.latest_screenshot = p;
+      else if (e.event_type === 'device.error') d.last_error = { message: p.message, code: p.code, at: e.received_at };
+      pendingDev.add(id);
+    }
+    if (e.event_type.startsWith('vision.job.')) { applyJob(e); jobsDirty = true; }
+    S.events.push(e); if (S.events.length > EV_MAX) S.events.splice(0, S.events.length - EV_MAX);
+    pendingEv.push(e);
+    if (Drawer.id && Drawer.id === id) Drawer.onEvent(e);
+    if (!rafOn) { rafOn = true; requestAnimationFrame(flush); }
+  }
+  function applyJob(e) {
+    const j = e.payload; if (!j || !j.job_id) return;
+    S.jobs.delete(j.job_id); S.jobs.set(j.job_id, j);
+    if (S.jobs.size > JOB_MAX) S.jobs.delete(S.jobs.keys().next().value);
+  }
+  function flush() {
+    rafOn = false;
+    if (summaryDirty || pendingDev.size) recomputeSummary();
+    if (curTab === 'devices') patchDevices(pendingDev);
+    if (curTab === 'overview' && jobsDirty) patchJobs();
+    if (curTab === 'events') appendEvents(pendingEv);
+    pendingDev = new Set(); pendingEv = []; jobsDirty = false; summaryDirty = false;
+  }
+  function recomputeSummary() {
+    let online = 0, running = 0, error = 0;
+    for (const d of S.devices.values()) { if (!d.online) continue; online++; if (d.status === 'running') running++; if (d.status === 'error') error++; }
+    S.summary = { ...(S.summary || {}), total: S.devices.size, online, offline: S.devices.size - online, running, error };
+    const s = S.summary;
+    $('#navDev').textContent = s.online;
+    $('#kDev').textContent = `${s.online} / ${s.total}`; $('#kDev2').textContent = `${s.running} đang chạy · ${s.error} lỗi`;
+    $('#dTotal').textContent = s.total; $('#dOnline').textContent = s.online; $('#dRun').textContent = s.running; $('#dErr').textContent = s.error;
+    if (s.offline_after_ms) $('#dOffRule').textContent = `offline khi im lặng > ${Math.round(s.offline_after_ms / 1000)} giây`;
+  }
+  function renderAll() { recomputeSummary(); patchJobs(); if (curTab === 'devices') renderDevices(); if (curTab === 'events') renderEvents(true); }
+
+  // ═══════════════ TỔNG QUAN ═══════════════
+  // /stats chỉ khi đang xem Tổng quan + tab hiển thị; lỗi → giãn nhịp (5s → 60s)
+  const Stats = (() => {
+    let t = null, fails = 0;
+    async function tick() {
+      clearTimeout(t);
+      if (curTab !== 'overview' || document.hidden || $('#appView').classList.contains('hidden')) { t = setTimeout(tick, 5000); return; }
+      try { renderStats(await api('/stats')); fails = 0; }
+      catch (e) { if (e.status === 401) return; fails++; $('#stOcr').className = 'badge err'; $('#stOcr').textContent = 'OCR: không lấy được số liệu'; }
+      t = setTimeout(tick, Math.min(60_000, 5000 * 2 ** Math.min(fails, 4)));
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    return { kick: tick, stop() { clearTimeout(t); } };
+  })();
+  function renderStats(s) {
+    const o = s.ocr, a = s.ai;
+    $('#stOcr').className = 'badge ' + (o.ready_workers === o.workers ? 'ok' : o.ready_workers ? 'warn' : 'err');
+    $('#stOcr').textContent = `OCR ${o.ready_workers}/${o.workers}`;
+    $('#stAi').className = 'badge ' + (!a.enabled ? 'mute' : a.breaker === 'closed' ? 'ok' : 'warn');
+    $('#stAi').textContent = !a.enabled ? 'AI tắt' : a.breaker === 'closed' ? 'AI sẵn sàng' : 'AI tạm ngắt';
+    const c = s.metrics.counters || {}, L = s.metrics.latency_ms.ocr || {}, q = s.queues.ocr, m = s.metrics.memory_mb;
+    $('#kDone').textContent = fmt(c.jobs_completed || 0);
+    $('#kFail').textContent = `${fmt(c.jobs_failed || 0)} lỗi · cache trúng ${fmt(s.cache.hits)}`;
+    $('#kLat').textContent = L.p50 != null ? `${L.p50} / ${L.p95} ms` : '–';
+    $('#kLat2').textContent = L.count ? `${fmt(L.count)} mẫu gần nhất · P99 ${L.p99} ms` : 'Chưa có dữ liệu';
+    $('#kQueue').textContent = `${q.pending} / ${q.active}`;
+    $('#kQueue2').textContent = `chờ / đang chạy · Node ${m.rss} MB · độ trễ event loop P99 ${s.metrics.event_loop_delay_ms.p99} ms`;
+    const info = s.pools.ocr.info || {}, h = s.hub || {};
+    const rows = [
+      ['OCR local', `${o.engine} · ${o.workers} worker × ${info.threads || '?'} luồng`],
+      ['Worker sẵn sàng', `${o.ready_workers}/${o.workers} · khởi động lại ${s.pools.ocr.restarts} lần · quá giờ ${s.pools.ocr.timeouts}`],
+      ['AI Cloud', a.enabled ? `${a.provider} · ${a.model}` : 'Đang tắt (VISION_AI_PROVIDER)'],
+      ['Ngắt mạch AI', s.breaker.state === 'closed' ? 'Bình thường' : s.breaker.state === 'open' ? 'Đang ngắt (chỉ trả OCR)' : 'Đang thử lại'],
+      ['Realtime', `${h.sse_clients ?? '–'} kết nối · bộ đệm ${h.ring ? h.ring.size + '/' + h.ring.max : '–'} sự kiện`],
+      ['Sự kiện thiết bị', `${fmt(h.events_in)} nhận · ${fmt(h.events_dup)} trùng (bỏ) · ${fmt(h.events_out_of_order)} sai thứ tự`],
+      ['Job trong bộ nhớ', `${s.jobs.size}/${s.jobs.max} · TTL ${Math.round(s.jobs.ttl_ms / 60000)} phút`],
+      ['File tạm · ảnh thiết bị', `${s.metrics.tmp.files} file · ${h.screenshots ?? 0} ảnh`],
+      ...(s.guard ? (() => { const g = s.guard; return [
+        ['Bộ canh tài nguyên', !g.enabled ? 'Đang tắt' : g.level === 'critical' ? 'NGUY HIỂM — tạm ngừng nhận việc: ' + g.reasons.join('; ') : g.level === 'warning' ? 'Cảnh báo: ' + g.reasons.join('; ') : 'Bình thường'],
+        ['RAM · CPU máy', `RAM ${g.mem_percent}% (trống ${fmt(g.mem_free_mb)} MB) · CPU ${g.cpu_percent}% · đỉnh ${g.peak.mem_percent}% / ${g.peak.cpu_percent}%`],
+        ['RAM worker OCR', g.workers_rss_mb == null ? '–' : `${fmt(g.workers_rss_mb)} MB (${g.worker_rss_mb.join(' + ')}) · đỉnh ${fmt(g.peak.workers_rss_mb)} MB · canh restart ${g.worker_restarts} lần`],
+        ['Ổ đĩa · thư mục tạm', `${g.disk_free_mb == null ? '–' : 'trống ' + fmt(g.disk_free_mb) + ' MB'} · tạm ${g.tmp_mb} MB · từ chối do quá tải ${fmt(q.rejected)} · hết giờ chờ ${fmt(q.timedOut)}`],
+      ]; })() : []),
+    ];
+    const tb = $('#engineTbl');
+    if (tb.rows.length !== rows.length) tb.innerHTML = rows.map(() => '<tr><td style="color:var(--text-2);width:40%"></td><td></td></tr>').join('');
+    rows.forEach((r, i) => { tb.rows[i].cells[0].textContent = r[0]; if (tb.rows[i].cells[1].textContent !== r[1]) tb.rows[i].cells[1].textContent = r[1]; });
+  }
+  const JST = { completed: ['ok', 'Xong'], failed: ['err', 'Lỗi'], processing: ['', 'Đang xử lý'], queued: ['mute', 'Đang chờ'], expired: ['mute', 'Hết hạn'] };
+  function patchJobs() {
+    const tb = $('#jobsTbl');
+    const list = Array.from(S.jobs.values()).reverse().slice(0, 30);
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">Chưa có job nào</td></tr>'; return; }
+    const seen = new Set();
+    list.forEach((j, i) => {
+      seen.add(j.job_id);
+      let tr = tb.querySelector(`tr[data-j="${j.job_id}"]`);
+      if (!tr) { tr = document.createElement('tr'); tr.dataset.j = j.job_id; tr.innerHTML = '<td class="mono"></td><td></td><td></td><td><span class="badge"></span></td><td class="conf"></td>'; }
+      const st = JST[j.status] || ['mute', j.status];
+      tr.cells[0].textContent = j.job_id.slice(-10);
+      tr.cells[1].textContent = j.device_id || (j.owner || '').replace(/^(dev|ip):/, '');
+      tr.cells[2].textContent = j.mode || '';
+      const b = tr.cells[3].firstChild; b.className = 'badge ' + st[0]; b.textContent = st[1] + (j.error ? ' · ' + j.error : '');
+      tr.cells[4].textContent = j.ms != null ? j.ms + ' ms' : '';
+      if (tb.children[i] !== tr) tb.insertBefore(tr, tb.children[i] || null);
+    });
+    for (const tr of Array.from(tb.children)) if (!tr.dataset.j || !seen.has(tr.dataset.j)) tr.remove();
+  }
+
+  // ═══════════════ THIẾT BỊ (bảng vá theo dòng, phân trang, tìm kiếm debounce) ═══════════════
+  const DST = { running: ['ok', 'Đang chạy'], idle: ['mute', 'Rảnh'], paused: ['warn', 'Tạm dừng'], error: ['err', 'Lỗi'], stopped: ['mute', 'Đã dừng'], unknown: ['mute', 'Không rõ'] };
+  let dPage = 1; const D_PER = 50;
+  function devFiltered() {
+    const q = $('#dSearch').value.trim().toLowerCase(), f = $('#dFilter').value;
+    let arr = Array.from(S.devices.values());
+    if (q) arr = arr.filter((d) => d.device_id.toLowerCase().includes(q) || (d.name || '').toLowerCase().includes(q) || (d.ip || '').includes(q));
+    if (f === 'online') arr = arr.filter((d) => d.online); else if (f === 'offline') arr = arr.filter((d) => !d.online); else if (f) arr = arr.filter((d) => d.status === f);
+    return arr.sort((a, b) => (b.online - a.online) || ((b.last_seen || 0) - (a.last_seen || 0)) || a.device_id.localeCompare(b.device_id));
+  }
+  function devRow(tr, d) {
+    const st = DST[d.status] || DST.unknown;
+    const set = (i, html, isText = true) => { const c = tr.cells[i]; if (isText) { if (c.textContent !== html) c.textContent = html; } else if (c.innerHTML !== html) c.innerHTML = html; };
+    set(0, `<b>${esc(d.name || d.device_id)}</b>${d.name ? `<div class="mono hint">${esc(d.device_id)}</div>` : ''}`, false);
+    set(1, `<span class="badge ${d.online ? 'ok' : 'mute'}"><span class="dotst"></span>${d.online ? 'Online' : 'Offline'}</span>`, false);
+    set(2, `<span class="badge ${st[0]}">${st[1]}</span>`, false);
+    set(3, d.task || '–');
+    tr.cells[4].dataset.t = d.last_seen || ''; set(4, ago(d.last_seen));
+    set(5, d.client_version || '–'); set(6, d.ip || '–');
+  }
+  function renderDevices() {
+    const tb = $('#devTbl'), arr = devFiltered();
+    const pages = Math.max(1, Math.ceil(arr.length / D_PER)); if (dPage > pages) dPage = pages;
+    const view = arr.slice((dPage - 1) * D_PER, dPage * D_PER);
+    $('#dPageInfo').textContent = arr.length ? `${(dPage - 1) * D_PER + 1}–${(dPage - 1) * D_PER + view.length} / ${arr.length}` : '';
+    $('#dPrev').disabled = dPage <= 1; $('#dNext').disabled = dPage >= pages;
+    if (!view.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">${S.devices.size ? 'Không có thiết bị khớp bộ lọc' : 'Chưa có thiết bị nào gửi heartbeat. Xem tab "Hướng dẫn Lua" để bật <span class="mono">Vision.tick()</span> trong script.'}</td></tr>`; return; }
+    const keep = new Set();
+    view.forEach((d, i) => {
+      keep.add(d.device_id);
+      let tr = tb.querySelector(`tr[data-d="${CSS.escape(d.device_id)}"]`);
+      if (!tr) { tr = document.createElement('tr'); tr.className = 'click'; tr.tabIndex = 0; tr.dataset.d = d.device_id; tr.innerHTML = '<td></td><td></td><td></td><td></td><td class="conf"></td><td class="mono"></td><td class="mono"></td>'; }
+      devRow(tr, d);
+      if (tb.children[i] !== tr) tb.insertBefore(tr, tb.children[i] || null);
+    });
+    for (const tr of Array.from(tb.children)) if (!tr.dataset.d || !keep.has(tr.dataset.d)) tr.remove();
+  }
+  // chỉ vá các dòng đổi; nếu thứ tự/thành viên trang thay đổi (online↔offline, thiết bị mới) thì dựng lại trang (≤ 50 dòng)
+  function patchDevices(ids) {
+    if (!ids.size) return;
+    const tb = $('#devTbl');
+    let structural = false;
+    for (const id of ids) {
+      const tr = tb.querySelector(`tr[data-d="${CSS.escape(id)}"]`), d = S.devices.get(id);
+      if (!tr || !d) { structural = true; continue; }
+      const wasOnline = tr.cells[1].textContent.includes('Online');
+      devRow(tr, d);
+      if (wasOnline !== d.online) structural = true;
+    }
+    if (structural) renderDevices();
+  }
+  $('#dSearch').addEventListener('input', debounce(() => { dPage = 1; renderDevices(); }, 250));
+  $('#dFilter').onchange = () => { dPage = 1; renderDevices(); };
+  $('#dPrev').onclick = () => { dPage--; renderDevices(); };
+  $('#dNext').onclick = () => { dPage++; renderDevices(); };
+  $('#devTbl').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-d]'); if (tr) Drawer.open(tr.dataset.d); });
+  $('#devTbl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-d]'); if (tr) Drawer.open(tr.dataset.d); } });
+  // MỘT timer duy nhất cập nhật "x giây trước" — chỉ đụng ô thời gian
+  setInterval(() => {
+    if (curTab !== 'devices' || document.hidden) return;
+    for (const td of document.querySelectorAll('#devTbl td[data-t]')) { const t = +td.dataset.t; const v = ago(t || null); if (td.textContent !== v) td.textContent = v; }
+  }, 5000);
+
+  // ── chi tiết thiết bị (drawer) — giải phóng object URL của ảnh khi thay/đóng ──
+  const Drawer = (() => {
+    let shotUrl = null, lastFocus = null;
+    const LV = { error: 'lv-error', warn: 'lv-warn' };
+    const logLine = (l) => `<div class="${LV[l.level] || ''}"><time>${hhmmss(l.ts)}</time><span>${esc(l.message)}${l.code ? ` <span class="hint">[${esc(l.code)}]</span>` : ''}</span></div>`;
+    const tlLine = (e) => `<div><time>${hhmmss(e.received_at)}</time><span class="mono">${esc(e.event_type)}</span><span>${esc(evText(e))}</span></div>`;
+    function revoke() { if (shotUrl) { URL.revokeObjectURL(shotUrl); shotUrl = null; } }
+    async function loadShot(s) {
+      revoke();
+      if (!s) { $('#drShot').innerHTML = '<p class="hint">Chưa có ảnh. Thiết bị gửi bằng <span class="mono">Vision.sendScreenshot()</span>.</p>'; $('#drShotMeta').textContent = ''; return; }
+      $('#drShotMeta').textContent = `${s.width}×${s.height} · ${Math.round(s.size / 1024)} KB · ${hhmmss(s.at)} · hết hạn ${hhmmss(s.expires_at)}`;
+      try {
+        const r = await fetch(s.url, { credentials: 'same-origin' });
+        if (!r.ok) throw new Error('Ảnh đã hết hạn');
+        const b = await r.blob(); revoke(); shotUrl = URL.createObjectURL(b);
+        $('#drShot').innerHTML = `<img class="shot" alt="Ảnh chụp màn hình thiết bị" src="${shotUrl}">`;
+      } catch (e) { $('#drShot').innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+    }
+    function info(d) {
+      const st = DST[d.status] || DST.unknown;
+      $('#drSt').className = 'badge ' + (d.online ? 'ok' : 'mute'); $('#drSt').textContent = d.online ? 'Online' : 'Offline';
+      const rows = [['Device ID', `<span class="mono">${esc(d.device_id)}</span>`], ['Tên', esc(d.name || '–')], ['Trạng thái', `<span class="badge ${st[0]}">${st[1]}</span>`],
+        ['Tác vụ', esc(d.task || '–')], ['Heartbeat cuối', `${ago(d.last_seen)}${d.interval_ms ? ` · chu kỳ ~${Math.round(d.interval_ms / 1000)} giây` : ''}`],
+        ['Số heartbeat', fmt(d.heartbeat_count)], ['Client', esc(d.client_version || '–')], ['Nền tảng', esc(d.platform || '–')], ['IP', `<span class="mono">${esc(d.ip || '–')}</span>`],
+        ['Lần đầu thấy', d.first_seen ? new Date(d.first_seen).toLocaleString('vi-VN') : '–'],
+        ['Lỗi gần nhất', d.last_error ? `<span style="color:var(--danger)">${esc(d.last_error.message)}</span>` : '–']];
+      $('#drInfo').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    }
+    const api_ = {
+      id: null,
+      async open(id) {
+        lastFocus = document.activeElement; api_.id = id;
+        const d = S.devices.get(id); $('#drTitle').textContent = d ? (d.name || id) : id;
+        if (d) info(d);
+        $('#drLogs').innerHTML = '<div class="hint" style="padding:8px">Đang tải…</div>'; $('#drTl').innerHTML = '';
+        $('#drawer').classList.remove('hidden'); $('#drClose').focus();
+        try {
+          const j = await api('/devices/' + encodeURIComponent(id));
+          if (api_.id !== id) return;
+          S.devices.set(id, { ...(S.devices.get(id) || {}), ...j.device }); info(j.device);
+          $('#drLogs').innerHTML = j.device.logs.length ? j.device.logs.slice().reverse().map(logLine).join('') : '<div class="hint" style="padding:8px">Chưa có log</div>';
+          loadShot(j.device.screenshots[j.device.screenshots.length - 1]);
+          const ev = await api('/events?limit=100&device_id=' + encodeURIComponent(id));
+          if (api_.id === id) $('#drTl').innerHTML = ev.events.filter((e) => e.event_type !== 'device.heartbeat').reverse().map(tlLine).join('') || '<div class="hint" style="padding:8px">Chưa có sự kiện</div>';
+        } catch (e) { if (e.status !== 401) toast(e.message, 'e'); }
+      },
+      close() { api_.id = null; revoke(); $('#drawer').classList.add('hidden'); if (lastFocus) lastFocus.focus(); },
+      onEvent(e) {
+        const d = S.devices.get(api_.id); if (d) info(d);
+        if (e.event_type === 'device.heartbeat') return;
+        if (e.event_type === 'device.log' || e.event_type === 'device.error') {
+          const box = $('#drLogs'); if (box.querySelector('.hint:only-child')) box.innerHTML = '';
+          box.insertAdjacentHTML('afterbegin', logLine({ ts: e.received_at, level: e.payload.level, message: e.payload.message, code: e.payload.code }));
+          while (box.children.length > 100) box.lastElementChild.remove();
+        }
+        if (e.event_type === 'device.screenshot.available') loadShot(e.payload);
+        const tl = $('#drTl'); tl.insertAdjacentHTML('afterbegin', tlLine(e)); while (tl.children.length > 100) tl.lastElementChild.remove();
+      },
+    };
+    $('#drClose').onclick = () => api_.close();
+    $('#drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer') api_.close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && api_.id) api_.close(); });
+    return api_;
+  })();
+
+  // ═══════════════ SỰ KIỆN ═══════════════
+  let evPaused = false;
+  function evText(e) {
+    const p = e.payload || {};
+    switch (e.event_type) {
+      case 'device.online': return 'Kết nối';
+      case 'device.offline': return `Mất tín hiệu ${Math.round((p.silent_ms || 0) / 1000)} giây`;
+      case 'device.heartbeat': return `${p.status || ''}${p.task ? ' · ' + p.task : ''}`;
+      case 'device.status': return `${p.previous ? p.previous + ' → ' : ''}${p.status}${p.task ? ' · ' + p.task : ''}`;
+      case 'device.log': case 'device.error': return `[${p.level}] ${p.message}`;
+      case 'task.progress': return `${p.task}: ${p.done}/${p.total}${p.note ? ' · ' + p.note : ''}`;
+      case 'device.screenshot.available': return `Ảnh ${p.width}×${p.height}`;
+      default: return e.event_type.startsWith('vision.job.') ? `${p.job_id ? p.job_id.slice(-10) : ''} · ${p.status}${p.ms != null ? ' · ' + p.ms + ' ms' : ''}${p.error ? ' · ' + p.error : ''}` : '';
+    }
+  }
+  function evMatch(e) {
+    if ($('#eHideHb').checked && e.event_type === 'device.heartbeat') return false;
+    const t = $('#eType').value; if (t && !(e.event_type === t || e.event_type.startsWith(t + '.'))) return false;
+    const dv = $('#eDev').value.trim().toLowerCase(); if (dv && !(e.device_id || '').toLowerCase().includes(dv)) return false;
+    return true;
+  }
+  const evHtml = (e) => `<div class="ev"><time>${hhmmss(e.received_at)}</time><span class="t dv">${esc(e.device_id || 'server')}</span><span><span class="t">${esc(e.event_type)}</span>${e.out_of_order ? '<span class="ooo">sai thứ tự</span>' : ''} ${esc(evText(e))}</span></div>`;
+  function renderEvents() {
+    const list = S.events.filter(evMatch).slice(-200).reverse();
+    $('#evList').innerHTML = list.length ? list.map(evHtml).join('') : '<div class="empty">Chưa có sự kiện khớp bộ lọc</div>';
+    $('#eInfo').textContent = `Hiển thị ${list.length} sự kiện gần nhất (tối đa 200 trên màn hình, 500 trong bộ nhớ trang).`;
+  }
+  function appendEvents(evs) {
+    if (evPaused || !evs.length) return;
+    const box = $('#evList'); const add = evs.filter(evMatch);
+    if (!add.length) return;
+    if (box.querySelector('.empty')) box.innerHTML = '';
+    box.insertAdjacentHTML('afterbegin', add.reverse().map(evHtml).join(''));
+    while (box.children.length > 200) box.lastElementChild.remove();
+  }
+  ['eType', 'eHideHb'].forEach((id) => ($('#' + id).onchange = renderEvents));
+  $('#eDev').addEventListener('input', debounce(renderEvents, 250));
+  $('#ePause').onclick = () => { evPaused = !evPaused; $('#ePause').textContent = evPaused ? 'Tiếp tục' : 'Tạm dừng'; $('#ePause').setAttribute('aria-pressed', String(evPaused)); if (!evPaused) renderEvents(); };
+
+  // ═══════════════ ẢNH (OCR / MÀU) — object URL được giải phóng (audit U4) ═══════════════
+  function loadImage(file, prevUrl) {
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    return new Promise((res, rej) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => res({ im, url: u }); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Không đọc được ảnh')); }; im.src = u; });
+  }
+  function pixelAt(canvas, ev) {
+    const r = canvas.getBoundingClientRect();
+    return { x: Math.floor((ev.clientX - r.left) * canvas.width / r.width), y: Math.floor((ev.clientY - r.top) * canvas.height / r.height) };
+  }
+  function pickFile(input, drop, cb) {
+    if (drop) { drop.onclick = () => input.click(); drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } }; }
+    input.onchange = () => input.files[0] && cb(input.files[0]);
+    if (drop) {
+      drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+      drop.ondragleave = () => drop.classList.remove('over');
+      drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && cb(e.dataTransfer.files[0]); };
+    }
+  }
+
+  // ── THỬ OCR ──
+  let oFile = null, oImg = null, oUrl = null, oRes = null;
+  const oCanvas = $('#oCanvas'), oCtx = oCanvas.getContext('2d', { willReadFrequently: true });
+  pickFile($('#oFile'), $('#oDrop'), async (f) => {
+    try { const r = await loadImage(f, oUrl); oFile = f; oImg = r.im; oUrl = r.url; } catch (e) { return toast(e.message, 'e'); }
+    oRes = null;
+    $('#oDrop').textContent = `${f.name} · ${oImg.naturalWidth}×${oImg.naturalHeight} · ${(f.size / 1024).toFixed(0)} KB (bấm để đổi ảnh)`;
+    $('#oRun').disabled = false; drawOcr(); $('#oItems').innerHTML = '<tr><td colspan="3" class="empty">Bấm "Phân tích"</td></tr>'; $('#oSummary').innerHTML = ''; $('#oMeta').textContent = '';
+  });
+  function drawOcr(hi = -1) {
+    if (!oImg) return;
+    oCanvas.width = oImg.naturalWidth; oCanvas.height = oImg.naturalHeight; oCtx.drawImage(oImg, 0, 0);
+    if (!oRes) return;
+    const lw = Math.max(2, oCanvas.width / 400);
+    oRes.ocr.items.forEach((it, i) => { oCtx.lineWidth = i === hi ? lw * 2 : lw; oCtx.strokeStyle = i === hi ? '#F59E0B' : it.confidence >= 0.8 ? '#16A34A' : '#EF4444'; oCtx.strokeRect(it.x, it.y, it.width, it.height); });
+    (oRes.ui.elements || []).forEach((e) => { oCtx.setLineDash([lw * 3, lw * 2]); oCtx.strokeStyle = '#0078FF'; oCtx.strokeRect(e.x, e.y, e.width, e.height); oCtx.setLineDash([]); });
+    const sa = oRes.suggested_action;
+    if (sa && sa.type === 'tap' && sa.x != null) { oCtx.fillStyle = '#0078FF'; oCtx.beginPath(); oCtx.arc(sa.x, sa.y, lw * 6, 0, 7); oCtx.fill(); }
+  }
+  oCanvas.addEventListener('click', (ev) => {
+    if (!oImg) return; const { x, y } = pixelAt(oCanvas, ev);
+    const d = oCtx.getImageData(x, y, 1, 1).data; const c = (d[0] << 16) | (d[1] << 8) | d[2];
+    $('#oPick').innerHTML = `<span class="sw" style="background:rgb(${d[0]},${d[1]},${d[2]})"></span> <span class="mono">{${x}, ${y}, ${hex6(c)}}</span>`;
+  });
+  $('#oRun').onclick = async () => {
+    if (!oFile) return;
+    $('#oRun').disabled = true; $('#oRun').textContent = 'Đang phân tích…';
+    const qs = new URLSearchParams({ mode: $('#oMode').value, language: $('#oLang').value, device_id: 'admin', wait: '25000' });
+    if ($('#oExpect').value.trim()) qs.set('expected_screen', $('#oExpect').value.trim());
+    const t = performance.now();
+    try {
+      let j = await api('/analyze?' + qs, { method: 'POST', body: oFile, headers: { 'Content-Type': 'application/octet-stream' } });
+      while (j.status === 'queued' || j.status === 'processing') j = await api(`/jobs/${j.job_id}?device_id=admin&wait=20000`);
+      if (j.status !== 'completed') throw new Error((j.error && j.error.message) || 'Phân tích thất bại');
+      oRes = j.result; renderOcr(Math.round(performance.now() - t));
+    } catch (e) { if (e.status !== 401) toast(e.message, 'e'); }
+    $('#oRun').disabled = false; $('#oRun').textContent = 'Phân tích';
+  };
+  function renderOcr(wall) {
+    const r = oRes, d = r.timing.ocr_detail || {};
+    $('#oMeta').textContent = `${wall} ms · ${r.ocr.language} · ${r.ocr.engine}`;
+    const stMap = { ok: ['ok', 'Bình thường'], error: ['err', 'Có lỗi'], warning: ['warn', 'Cảnh báo'], uncertain: ['mute', 'Chưa đủ bằng chứng'] };
+    const st = stMap[r.analysis.status] || ['mute', r.analysis.status]; const sa = r.suggested_action;
+    $('#oSummary').innerHTML = `<div class="row" style="margin-bottom:12px"><span class="badge ${st[0]}">${st[1]}</span>
+        <span class="badge ${r.screen.name !== 'unknown' ? '' : 'mute'}">Màn hình: ${esc(r.screen.name)}${r.screen.name !== 'unknown' ? ' · ' + Math.round(r.screen.confidence * 100) + '%' : ''}</span>
+        <span class="badge ${r.ai.used ? '' : 'mute'}">${r.ai.used ? 'AI: ' + esc(r.ai.model) : 'Không dùng AI' + (r.ai.skipped_reason ? ' (' + esc(r.ai.skipped_reason) + ')' : '')}</span></div>
+      ${r.errors.length ? `<p class="hint" style="color:var(--danger);margin-bottom:8px">Lỗi: ${r.errors.map((e) => esc(e.message)).join(' · ')}</p>` : ''}
+      ${r.analysis.cause ? `<p class="hint" style="margin-bottom:8px">Nguyên nhân: ${esc(r.analysis.cause)}</p>` : ''}
+      ${sa && sa.type !== 'none' ? `<p class="hint" style="margin-bottom:8px">Gợi ý: <b>${esc(sa.type)}</b>${sa.x != null ? ` tại (${sa.x}, ${sa.y})` : ''} · ${esc(sa.reason)}</p>` : ''}
+      <p class="hint" style="margin-bottom:12px">Tìm chữ ${d.det_ms ?? '–'} ms · đọc chữ ${d.rec_ms ?? '–'} ms${d.vi_ms ? ' · tiếng Việt ' + d.vi_ms + ' ms' : ''}${r.timing.ai_ms ? ' · AI ' + r.timing.ai_ms + ' ms' : ''}</p>`;
+    $('#oItems').innerHTML = r.ocr.items.length ? r.ocr.items.map((it, i) => `<tr data-i="${i}"><td>${esc(it.text)}</td><td class="conf">${(it.confidence * 100).toFixed(0)}%</td><td class="mono">${it.x},${it.y} · ${it.width}×${it.height}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Không tìm thấy chữ</td></tr>';
+    drawOcr();
+  }
+  // một listener ủy quyền thay vì gắn cho từng dòng
+  $('#oItems').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) drawOcr(+tr.dataset.i); });
+  $('#oItems').addEventListener('mouseleave', () => drawOcr());
+
+  // ── MÀU ──
+  let cImg = null, cUrl = null, cFileObj = null, cPts = [];
+  const cCanvas = $('#cCanvas'), cCtx = cCanvas.getContext('2d', { willReadFrequently: true });
+  $('#cOpen').onclick = () => $('#cFile').click();
+  pickFile($('#cFile'), null, async (f) => {
+    try { const r = await loadImage(f, cUrl); cImg = r.im; cUrl = r.url; cFileObj = f; } catch (e) { return toast(e.message, 'e'); }
+    cPts = [];
+    $('#cEmpty').textContent = `${f.name} · ${cImg.naturalWidth}×${cImg.naturalHeight}${/jpe?g/i.test(f.type) ? ' · ⚠ JPEG có thể lệch màu vài đơn vị, nên dùng PNG' : ''}`;
+    $('#cAuto').disabled = false; $('#cTest').disabled = false; drawColor(); renderColor();
+  });
+  function drawColor() {
+    if (!cImg) return; cCanvas.width = cImg.naturalWidth; cCanvas.height = cImg.naturalHeight; cCtx.drawImage(cImg, 0, 0);
+    const r = Math.max(6, cCanvas.width / 90); cCtx.lineWidth = Math.max(2, r / 3); cCtx.font = `600 ${r * 1.6}px system-ui, sans-serif`;
+    cPts.forEach((p, i) => { cCtx.strokeStyle = '#fff'; cCtx.beginPath(); cCtx.arc(p[0], p[1], r, 0, 7); cCtx.stroke(); cCtx.strokeStyle = '#EF4444'; cCtx.beginPath(); cCtx.arc(p[0], p[1], r + cCtx.lineWidth, 0, 7); cCtx.stroke(); cCtx.fillStyle = '#EF4444'; cCtx.fillText(String(i + 1), p[0] + r * 1.6, p[1] - r); });
+  }
+  cCanvas.addEventListener('click', (ev) => {
+    if (!cImg) return; const { x, y } = pixelAt(cCanvas, ev);
+    cCtx.drawImage(cImg, 0, 0); const d = cCtx.getImageData(x, y, 1, 1).data;
+    cPts.push([x, y, (d[0] << 16) | (d[1] << 8) | d[2]]); drawColor(); renderColor();
+  });
+  function renderColor() {
+    $('#cCount').textContent = cPts.length;
+    $('#cTbl').innerHTML = cPts.length ? cPts.map((p, i) => `<tr><td>${i + 1}</td><td>${p[0]}</td><td>${p[1]}</td><td><span class="sw" style="background:#${(p[2] >>> 0).toString(16).padStart(6, '0')}"></span> <span class="mono">${hex6(p[2])}</span></td><td><button class="btn sm danger" data-del="${i}" aria-label="Xoá điểm ${i + 1}">Xoá</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Bấm lên ảnh để thêm điểm</td></tr>';
+    const sim = Math.max(1, Math.min(100, +$('#cSim').value || 90));
+    const tbl = '{\n' + cPts.map((p) => `    {${p[0]}, ${p[1]}, ${hex6(p[2])}}`).join(',\n') + '\n}';
+    $('#cLua').value = cPts.length ? `-- Kiểm tra đúng màn hình (tất cả điểm khớp)\nlocal pts = ${tbl}\nif screen.is_colors(pts, ${sim}) then\n    nLog("Đúng màn hình")\nend\n\n-- Tìm vị trí theo nhóm điểm (điểm đầu là gốc, các điểm sau tính offset)\nlocal x, y = screen.find_color(pts, ${sim})\nif x and x > -1 then touch.tap(x, y) end` : '';
+  }
+  $('#cTbl').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (b) { cPts.splice(+b.dataset.del, 1); drawColor(); renderColor(); } });
+  $('#cSim').oninput = renderColor;
+  $('#cClear').onclick = () => { cPts = []; drawColor(); renderColor(); };
+  $('#cCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#cLua').value); toast('Đã sao chép', 's'); } catch (_) { $('#cLua').select(); toast('Hãy bấm Ctrl+C để sao chép'); } };
+  $('#cAuto').onclick = async () => {
+    if (!cFileObj) return;
+    try { const j = await api('/color/signature?points=16', { method: 'POST', body: cFileObj }); cPts = j.points; drawColor(); renderColor(); toast(`Đã sinh ${cPts.length} điểm`, 's'); } catch (e) { if (e.status !== 401) toast(e.message, 'e'); }
+  };
+  $('#cTest').onclick = async () => {
+    if (!cFileObj || !cPts.length) return toast('Chưa có điểm nào');
+    try {
+      const spec = JSON.stringify(cPts.map((p) => [p[0], p[1], hex6(p[2])]));
+      const j = await api('/color/is?similarity=' + ($('#cSim').value || 90) + '&spec=' + encodeURIComponent(spec), { method: 'POST', body: cFileObj });
+      const bad = j.points.filter((p) => !p.match).length;
+      $('#cTestRes').innerHTML = j.match ? '<span class="badge ok">Khớp tất cả điểm</span>' : `<span class="badge err">${bad} điểm không khớp</span>`;
+    } catch (e) { if (e.status !== 401) toast(e.message, 'e'); }
+  };
+
+  // ── MÀN HÌNH MẪU ──
+  let sFileObj = null;
+  $('#sPick').onclick = () => $('#sFile').click();
+  pickFile($('#sFile'), null, (f) => { sFileObj = f; $('#sFileName').textContent = f.name; $('#sAdd').disabled = false; });
+  $('#sAdd').onclick = async () => {
+    const name = $('#sName').value.trim();
+    if (!/^[A-Za-z0-9_\-.]{1,64}$/.test(name)) return toast('Tên chỉ gồm chữ không dấu, số, _ - .', 'e');
+    const fd = new FormData(); fd.append('image', sFileObj); fd.append('name', name); fd.append('points', $('#sPts').value || '32');
+    try { await api('/screens', { method: 'POST', body: fd }); toast('Đã lưu màn hình mẫu ' + name, 's'); $('#sName').value = ''; loadScreens(); } catch (e) { if (e.status !== 401) toast(e.message, 'e'); }
+  };
+  async function loadScreens() {
+    $('#sTbl').innerHTML = '<tr><td colspan="6"><div class="skel"></div></td></tr>';
+    try {
+      const j = await api('/screens');
+      $('#sTbl').innerHTML = j.screens.length ? j.screens.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${s.width}×${s.height}</td><td>${s.points}</td><td>${s.similarity}</td><td class="conf">${new Date(s.created_at).toLocaleString('vi-VN')}</td><td><button class="btn sm danger" data-sdel="${esc(s.name)}">Xoá</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">Chưa có màn hình mẫu nào</td></tr>';
+    } catch (e) { $('#sTbl').innerHTML = `<tr><td colspan="6" class="empty">Không tải được danh sách. <button class="btn sm" id="sRetry">Thử lại</button></td></tr>`; const b = $('#sRetry'); if (b) b.onclick = loadScreens; }
+  }
+  $('#sTbl').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-sdel]'); if (!b) return;
+    const n = b.dataset.sdel;
+    if (!(await confirmDialog('Xoá màn hình mẫu?', `Màn hình "${n}" sẽ không còn được nhận diện trong kết quả.`))) return;
+    try { await api('/screens/' + encodeURIComponent(n), { method: 'DELETE' }); toast('Đã xoá', 's'); loadScreens(); } catch (err) { if (err.status !== 401) toast(err.message, 'e'); }
+  });
+
+  // ── HƯỚNG DẪN ──
+  $('#gCode').textContent = `local Vision = dofile("/var/mobile/Media/1ferver/lua/scripts/VisionClient.lua")
+Vision.config({
+    server = "http://${location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'IP_LAN_CUA_PC' : location.hostname}:${location.port || 3011}",
+    name   = "iPhone 01",          -- tên hiển thị (tuỳ chọn); device_id tự sinh 1 lần & lưu trên máy
+    -- key = "...",                -- chỉ cần khi server bật VISION_AUTH=on
+})
+
+-- ── Đồng bộ trạng thái với trang "Thiết bị" ──
+-- Gọi Vision.tick() trong vòng lặp chính: tự gửi heartbeat mỗi 15 giây + đẩy log đang chờ.
+-- Không gọi tick() quá 45 giây → trang báo offline.
+Vision.setStatus("running", "Đăng ký tài khoản")
+Vision.log("Bắt đầu vòng 1")
+Vision.tick()
+
+-- Ảnh chụp màn hình (chỉ gửi khi cần, vd lúc lỗi) — analyze=true: chạy OCR luôn
+Vision.sendScreenshot(Vision.capture(), { analyze = true, language = "vi" })
+
+-- ── OCR ──
+local res, err = Vision.analyzeAndWait(Vision.capture(), { language = "vi" }, 30)
+if not res then Vision.error("Vision lỗi: " .. tostring(err)) return end
+if Vision.tapText(res, "Tiếp tục", { no_accent = true }) then Vision.log("Đã bấm Tiếp tục") end
+if Vision.hasError(res) then
+    local t, msg = Vision.getErrorType(res)
+    Vision.setStatus("error", msg)
+end
+Vision.flush()   -- trước khi script kết thúc`;
+
+  // ═══════════════ KHỞI ĐỘNG ═══════════════
+  async function start() {
+    showApp();
+    setTimeout(() => go(pref.get('vision_tab') || 'overview'), 0);
+    RT.start();
+    Stats.kick();
+  }
+  (async () => {
+    // tương thích link cũ ?key=...: đổi sang cookie rồi XOÁ key khỏi thanh địa chỉ/lịch sử
+    const u = new URL(location.href), k = u.searchParams.get('key');
+    if (k) { u.searchParams.delete('key'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); try { await login(k); } catch (_) {} }
+    try {
+      const r = await fetch(API + '/session', { credentials: 'same-origin' }); const j = await r.json();
+      $('#logoutBtn').classList.toggle('hidden', !j.auth_required);   // dùng nội bộ không cần key → không có đăng nhập/đăng xuất
+      j.authenticated ? start() : showLogin(j.auth_required ? '' : 'Máy này không nằm trong mạng LAN được phép truy cập');
+    }
+    catch (_) { showLogin('Không kết nối được server'); }
+  })();
+})();
+</script>
+</body>
+</html>
