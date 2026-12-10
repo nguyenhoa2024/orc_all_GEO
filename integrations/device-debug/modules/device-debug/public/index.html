@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Device Debug · View Control Gateway</title>
+<link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<meta name="theme-color" content="#6366f1">
+<script src="/device-debug/assets/theme.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.18/index.css" rel="stylesheet">
+<!--DD_ADMIN_CSS-->
+<link href="/device-debug/assets/style.css?v=7" rel="stylesheet">
+</head>
+<body>
+<div id="appView"><div class="d-flex">
+  <!--DD_SIDEBAR-->
+  <main class="main flex-grow-1">
+    <div class="topbar glass d-flex align-items-center gap-3">
+      <button id="menuToggle" class="btn btn-sm btn-outline-secondary d-md-none"><i class="bi bi-list"></i></button>
+      <button id="sideToggle" class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex" title="Ẩn / hiện menu"><i class="bi bi-list"></i></button>
+      <h5 class="m-0">AI Device Debug</h5>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <span class="small text-secondary" id="whoami">—</span>
+        <button id="themeToggle" class="btn btn-sm btn-outline-secondary" title="Sáng / Tối">🌙</button>
+      </div>
+    </div>
+
+    <div id="content" class="p-3">
+      <div class="dd-kpis mb-3" id="ddKpis">
+        <button class="dd-kpi" data-go="devices"><span class="ic ic-on"><i class="bi bi-phone"></i></span><span class="tx"><b id="kpOn">–</b><small>Thiết bị online <span id="kpTot"></span></small></span></button>
+        <button class="dd-kpi" data-go="events"><span class="ic ic-warn"><i class="bi bi-bug"></i></span><span class="tx"><b id="kpNew">–</b><small>Lỗi chờ xử lý</small></span></button>
+        <button class="dd-kpi" data-go="sessions"><span class="ic ic-info"><i class="bi bi-terminal"></i></span><span class="tx"><b id="kpSes">–</b><small>Phiên debug đang mở</small></span></button>
+        <button class="dd-kpi" data-go="banned"><span class="ic ic-bad"><i class="bi bi-shield-x"></i></span><span class="tx"><b id="kpBip">–</b><small>IP bị ban</small></span></button>
+      </div>
+      <ul class="nav dd-tabs mb-3">
+        <li class="nav-item"><button class="nav-link active" data-tab="devices"><i class="bi bi-phone"></i> Thiết bị</button></li>
+        <li class="nav-item"><button class="nav-link" data-tab="events"><i class="bi bi-bug"></i> Error Log <span class="badge text-bg-danger d-none" id="newBadge"></span></button></li>
+        <li class="nav-item"><button class="nav-link" data-tab="images"><i class="bi bi-images"></i> Ảnh màn hình</button></li>
+        <li class="nav-item"><button class="nav-link" data-tab="sessions"><i class="bi bi-terminal"></i> Phiên Debug</button></li>
+        <li class="nav-item"><button class="nav-link" data-tab="banned"><i class="bi bi-shield-x"></i> IP Banned <span class="badge text-bg-secondary d-none" id="bipBadge"></span></button></li>
+        <li class="nav-item"><button class="nav-link" data-tab="settings"><i class="bi bi-gear"></i> Cài đặt</button></li>
+      </ul>
+
+      <!-- THIẾT BỊ -->
+      <section id="tab-devices" class="dd-pane">
+        <div class="dd-toolbar mb-2">
+          <label class="dd-search" title="Tìm tên / IP…"><i class="bi bi-search"></i><input id="dvQ" class="form-control form-control-sm" placeholder="Tìm tên / IP…" aria-label="Tìm tên / IP…"></label>
+          <select id="dvF" class="form-select form-select-sm">
+            <option value="">Mọi thiết bị</option><option value="events">Có dữ liệu debug</option><option value="allowed">Đã cấp quyền Debug</option><option value="online">Online</option>
+          </select>
+          <button class="btn btn-sm btn-outline-secondary" id="dvReload" title="Tải lại"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div class="card-glass p-2"><div class="table-responsive dt-scroll">
+          <table class="table table-hover align-middle mb-0 tbl-sticky">
+            <thead><tr><th>ID</th><th>Thiết bị</th><th>Trạng thái</th><th>Hoạt động</th><th>Lỗi gần nhất</th><th>SSH</th><th>Debug</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody id="dvBody"></tbody>
+          </table>
+        </div></div>
+      </section>
+
+      <!-- ERROR LOG -->
+      <section id="tab-events" class="dd-pane d-none">
+        <div class="dd-toolbar mb-2">
+          <label class="dd-search" title="Tìm trong lỗi / log / stack…"><i class="bi bi-search"></i><input id="evQ" class="form-control form-control-sm" placeholder="Tìm trong lỗi / log / stack…" aria-label="Tìm trong lỗi / log / stack…"></label>
+          <select id="evDev" class="form-select form-select-sm"><option value="">Mọi device</option></select>
+          <select id="evType" class="form-select form-select-sm"><option value="">Mọi loại</option></select>
+          <select id="evCat" class="form-select form-select-sm">
+            <option value="">Mọi nhóm lỗi</option><option>NETWORK</option><option>XTOUCH</option><option>APPLICATION</option><option>SERVER</option><option>UI</option><option>INFO</option><option>UNKNOWN</option>
+          </select>
+          <select id="evSt" class="form-select form-select-sm"><option value="">Mọi trạng thái</option><option value="NEW">Chờ Xử Lý</option><option value="READ">Đã Lấy (API)</option><option value="RESOLVED">Đã Xử Lý</option><option value="IGNORED">Bỏ Qua</option></select>
+          <button class="btn btn-sm btn-outline-secondary" id="evReload" title="Tải lại"><i class="bi bi-arrow-clockwise"></i></button>
+          <span class="small text-secondary ms-auto" id="evCount"></span>
+          <button class="btn btn-sm btn-outline-danger" id="evDelAll" title="Xoá lỗi (theo device đang lọc, hoặc tất cả)"><i class="bi bi-trash3"></i> Xoá tất cả</button>
+        </div>
+        <div class="card-glass p-2"><div class="table-responsive dt-scroll">
+          <table class="table table-hover align-middle mb-0 tbl-sticky">
+            <thead><tr><th>Thời gian</th><th>Device</th><th>Loại</th><th>Nhóm</th><th>App</th><th>Nội dung</th><th>Ảnh</th><th>Trạng Thái</th><th class="text-end"></th></tr></thead>
+            <tbody id="evBody"></tbody>
+          </table>
+        </div></div>
+      </section>
+
+      <!-- ẢNH -->
+      <section id="tab-images" class="dd-pane d-none">
+        <div class="dd-toolbar mb-2">
+          <select id="imDev" class="form-select form-select-sm"></select>
+          <button class="btn btn-sm btn-info" id="imShot"><i class="bi bi-camera"></i> Chụp ngay</button>
+          <button class="btn btn-sm btn-outline-secondary" id="imCompare" disabled><i class="bi bi-layout-split"></i> So sánh 2 ảnh đã chọn</button>
+          <span class="small text-secondary ms-auto" id="imCount"></span><span class="small text-secondary" id="imHint">Tick 2 ảnh để so sánh trước / sau FIX</span>
+        </div>
+        <div id="imGrid" class="dd-grid"></div>
+        <div class="text-center mt-3"><button class="btn btn-sm btn-outline-secondary" id="imMore" hidden><i class="bi bi-chevron-down"></i> Tải thêm ảnh</button></div>
+      </section>
+
+      <!-- PHIÊN DEBUG -->
+      <section id="tab-sessions" class="dd-pane d-none">
+        <div class="row g-3">
+          <div class="col-12 col-xl-4">
+            <div class="dd-toolbar mb-2">
+              <select id="seSt" class="form-select form-select-sm"><option value="">Mọi trạng thái</option></select>
+              <button class="btn btn-sm btn-outline-secondary" id="seReload" title="Tải lại"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+            <div class="card-glass p-2 dd-list" id="seList"></div>
+          </div>
+          <div class="col-12 col-xl-8"><div class="card-glass p-3" id="seDetail"><div class="state-box"><i class="bi bi-terminal"></i><div class="state-title">Chọn 1 phiên debug</div></div></div></div>
+        </div>
+      </section>
+
+      <!-- IP BANNED -->
+      <section id="tab-banned" class="dd-pane d-none">
+        <div class="dd-toolbar mb-2">
+          <label class="dd-search" title="Tìm IP…"><i class="bi bi-search"></i><input id="bpQ" class="form-control form-control-sm" placeholder="Tìm IP…" aria-label="Tìm IP…"></label>
+          <select id="bpCountry" class="form-select form-select-sm"><option value="">Mọi quốc gia</option></select>
+          <select id="bpDays" class="form-select form-select-sm"><option value="">Mọi thời gian</option><option value="1">24 giờ qua</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option></select>
+          <button class="btn btn-sm btn-outline-secondary" id="bpReload" title="Tải lại"><i class="bi bi-arrow-clockwise"></i></button>
+          <button class="btn btn-sm btn-outline-info" id="bpAdd"><i class="bi bi-plus-lg"></i> Thêm IP</button>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download"></i> Xuất</button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#" data-exp="txt">TXT — mỗi dòng 1 IP</a></li>
+              <li><a class="dropdown-item" href="#" data-exp="txtc">TXT — IP|Quốc gia</a></li>
+              <li><a class="dropdown-item" href="#" data-exp="csv">CSV (Excel)</a></li>
+              <li><a class="dropdown-item" href="#" data-exp="json">JSON</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="#" data-exp="copy">Sao chép danh sách IP</a></li>
+            </ul>
+          </div>
+          <button class="btn btn-sm btn-outline-secondary" id="bpCheck" title="Dán danh sách IP để loại trừ IP đã bị ban"><i class="bi bi-funnel"></i> Lọc IP</button>
+          <div class="btn-group ms-auto dd-danger-grp"><button class="btn btn-sm btn-outline-danger" id="bpDelSel" disabled><i class="bi bi-check2-square"></i> Xoá đã chọn</button><button class="btn btn-sm btn-outline-danger" id="bpDelAll"><i class="bi bi-trash3"></i> Xoá tất cả</button></div>
+        </div>
+        <div class="small text-secondary mb-2" id="bpSum"></div>
+        <div class="card-glass p-2"><div class="table-responsive dt-scroll">
+          <table class="table table-hover align-middle mb-0 tbl-sticky">
+            <thead><tr><th><input type="checkbox" class="form-check-input" id="bpAll"></th><th>IP</th><th>Quốc gia</th><th>Số lần</th><th>Acc</th><th>Máy</th><th>App</th><th>Lý do</th><th>Lần đầu</th><th>Lần cuối</th><th class="text-end"></th></tr></thead>
+            <tbody id="bpBody"></tbody>
+          </table>
+        </div></div>
+      </section>
+
+      <!-- CÀI ĐẶT -->
+      <section id="tab-settings" class="dd-pane d-none">
+        <div class="row g-3">
+          <div class="col-12 col-lg-6"><div class="card-glass p-3 h-100">
+            <h6 class="mb-3"><i class="bi bi-hdd"></i> Lưu trữ</h6>
+            <div class="row g-2">
+              <div class="col-6"><label class="form-label small mb-1">Giữ dữ liệu (ngày)</label><input id="stDays" type="number" class="form-control form-control-sm"></div>
+              <div class="col-6"><label class="form-label small mb-1">Tối đa dung lượng ảnh (MB)</label><input id="stCap" type="number" class="form-control form-control-sm"></div>
+              <div class="col-6"><label class="form-label small mb-1">Tối đa 1 ảnh (MB)</label><input id="stImg" type="number" class="form-control form-control-sm"></div>
+              <div class="col-12"><label class="form-label small mb-1">Server URL (phone gửi về) — trống = IP LAN</label><input id="stUrl" class="form-control form-control-sm mono"><div class="small text-secondary mt-1">Đang dùng: <code id="stEff"></code></div></div>
+            </div>
+            <div class="d-flex gap-2 mt-3"><button class="btn btn-sm btn-info" id="stSave"><i class="bi bi-save"></i> Lưu</button><button class="btn btn-sm btn-outline-warning" id="stClean"><i class="bi bi-trash3"></i> Dọn dữ liệu cũ ngay</button></div>
+          </div></div>
+          <div class="col-12 col-lg-6"><div class="card-glass p-3 h-100">
+            <h6 class="mb-3"><i class="bi bi-cpu"></i> XTouch Debug Agent</h6>
+            <p class="small text-secondary mb-2">Tải <code>dpm_debug.lua</code> (đã kèm Device Token) rồi đặt vào thư mục script XTouch. Script của bạn tự gọi
+              <code>DBG.report{...}</code> / <code>DBG.screenshot()</code> / <code>DBG.run(fn)</code> khi cần — không gửi liên tục.</p>
+            <label class="form-label small mb-1">Device</label>
+            <select id="agDev" class="form-select form-select-sm mb-2"></select>
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-sm btn-outline-info" id="agDl"><i class="bi bi-download"></i> Tải dpm_debug.lua</button>
+              <button class="btn btn-sm btn-outline-warning" id="agRot"><i class="bi bi-key"></i> Tạo lại Device Token</button>
+            </div>
+          </div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div></div>
+
+<!-- Modal: Event -->
+<div class="modal fade" id="mEv" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title" id="evTitle">Event</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="evBodyM"></div>
+  <div class="modal-footer">
+    <button class="btn btn-sm btn-outline-danger me-auto" id="evDelOne"><i class="bi bi-trash3"></i> Xoá lỗi này</button>
+    <button class="btn btn-sm btn-outline-secondary" id="evIgnore">Bỏ qua</button>
+    <button class="btn btn-sm btn-outline-success" id="evResolve">Đã xử lý</button>
+    <button class="btn btn-sm btn-info" id="evSession"><i class="bi bi-terminal"></i> Tạo phiên Debug</button>
+  </div>
+</div></div></div>
+
+<!-- Modal: Ảnh / so sánh -->
+<div class="modal fade" id="mImg" tabindex="-1"><div class="modal-dialog modal-fullscreen"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title" id="imgTitle">Ảnh</h6><div class="ms-auto d-flex gap-2"><button class="btn btn-sm btn-outline-secondary" id="imgZoom"><i class="bi bi-zoom-in"></i> Phóng to / Vừa khung</button><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div></div>
+  <div class="modal-body dd-viewer" id="imgBody"></div>
+</div></div></div>
+
+<!-- Modal: Soi màu & chữ (lấy toạ độ/màu, Ctrl + kéo khoanh vùng, OCR đa ngôn ngữ) -->
+<div class="modal fade" id="mInsp" tabindex="-1"><div class="modal-dialog modal-fullscreen"><div class="modal-content">
+  <div class="modal-header dd-insp-head">
+    <h6 class="modal-title"><i class="bi bi-eyedropper"></i> Soi màu &amp; chữ <span class="dd-insp-size" id="inSize"></span> <span class="dd-fmt-badge" id="inFmtBadge" hidden></span></h6>
+    <div class="dd-insp-tools">
+      <button class="btn btn-sm btn-success" id="inPngShot" hidden title="Chụp lại màn hình phone dạng PNG (không nén) — màu trùng 100% screen.get_color. Giữ nguyên các điểm & vùng đã chọn, đọc lại màu."><i class="bi bi-camera"></i><span> Chụp PNG chuẩn</span></button>
+      <button class="btn btn-sm btn-outline-secondary" id="inRegMode" title="Bật để kéo khoanh vùng bằng chuột hoặc ngón tay. Trên PC chỉ cần giữ Ctrl rồi kéo."><i class="bi bi-bounding-box"></i><span> Khoanh vùng</span></button>
+      <div class="btn-group" role="group" aria-label="Thu phóng">
+        <button class="btn btn-sm btn-outline-secondary" id="inZoomOut" title="Thu nhỏ"><i class="bi bi-zoom-out"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" id="inZoomFit" title="Vừa khung">Vừa</button>
+        <button class="btn btn-sm btn-outline-secondary" id="inZoom1" title="Kích thước thật (1 px ảnh = 1 px màn hình)">1:1</button>
+        <button class="btn btn-sm btn-outline-secondary" id="inZoomIn" title="Phóng to"><i class="bi bi-zoom-in"></i></button>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+    </div>
+  </div>
+  <div class="modal-body p-0 dd-insp">
+    <div class="dd-insp-stage" id="inStage">
+      <div class="dd-insp-wrap" id="inWrap"><canvas id="inCv"></canvas><canvas id="inOv"></canvas></div>
+    </div>
+    <div class="dd-loupe" id="inLoupe"><canvas width="132" height="132"></canvas><div class="dd-loupe-cap"></div></div>
+    <aside class="dd-insp-side">
+      <div class="dd-insp-cur" id="inCur"><span class="sw"></span><span class="txt">Rê chuột lên ảnh để xem toạ độ &amp; màu</span></div>
+      <div class="dd-insp-hint"><kbd>Bấm</kbd> lấy điểm màu · <kbd>Ctrl</kbd> + kéo khoanh vùng · <kbd>Ctrl</kbd> + lăn chuột thu phóng</div>
+      <div class="dd-insp-reg" id="inReg">
+        <div class="lbl"><i class="bi bi-bounding-box"></i> Vùng</div>
+        <code id="inRegTxt">chưa khoanh</code>
+        <div class="acts">
+          <button class="btn btn-sm btn-outline-secondary icon" id="inRegCopy" title="Copy toạ độ vùng x1, y1, x2, y2" disabled><i class="bi bi-clipboard"></i></button>
+          <button class="btn btn-sm btn-outline-primary" id="inRegOcr" title="Đọc chữ trong vùng này" disabled><i class="bi bi-fonts"></i> Đọc chữ</button>
+          <button class="btn btn-sm btn-outline-danger icon" id="inRegClr" title="Bỏ vùng" disabled><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+      <ul class="nav nav-pills dd-insp-tabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-itab="color"><i class="bi bi-palette"></i> Điểm màu <span class="badge" id="inPtCnt">0</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-itab="text"><i class="bi bi-fonts"></i> Chữ (OCR) <span class="badge" id="inLnCnt">–</span></button></li>
+      </ul>
+      <div class="dd-insp-pane" data-ipane="color">
+        <div id="inPts" class="dd-pts"></div>
+        <div class="dd-insp-row">
+          <label class="small text-secondary" for="inSim">Độ giống</label>
+          <input id="inSim" type="number" min="1" max="100" value="90" class="form-control form-control-sm dd-sim">
+          <button class="btn btn-sm btn-outline-danger ms-auto" id="inPtClr" disabled><i class="bi bi-trash"></i> Xoá hết</button>
+        </div>
+        <div class="dd-insp-row">
+          <select id="inFmt" class="form-select form-select-sm">
+            <option value="list">Danh sách: x, y, 0xRRGGBB</option>
+            <option value="table">Bảng điểm Lua {x, y, 0xRRGGBB}</option>
+            <option value="is">screen.is_colors (so màu tại chỗ)</option>
+            <option value="find">screen.find_color (tìm trong vùng)</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="inCopy" disabled><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <pre class="dd-pre dd-insp-code" id="inCode"></pre>
+      </div>
+      <div class="dd-insp-pane" data-ipane="text" hidden>
+        <div class="dd-insp-row">
+          <select id="inLang" class="form-select form-select-sm" title="Ngôn ngữ OCR — chọn đúng ngôn ngữ sẽ đọc nhanh và chuẩn hơn">
+            <option value="auto">Tự nhận ngôn ngữ</option><option value="vi">Tiếng Việt</option><option value="en">English</option>
+            <option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="th">ไทย</option>
+            <option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="el">Ελληνικά</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="inOcr"><i class="bi bi-fonts"></i> <span id="inOcrLbl">Đọc cả ảnh</span></button>
+          <button class="btn btn-sm btn-outline-secondary icon" id="inOcrRe" title="Đọc lại (bỏ kết quả đã lưu)" disabled><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div class="dd-insp-meta" id="inOcrMeta">Chưa đọc. Bấm "Đọc cả ảnh", hoặc khoanh vùng rồi bấm "Đọc chữ".</div>
+        <div id="inLines" class="dd-lines"></div>
+        <button class="btn btn-sm btn-outline-secondary w-100 mt-2" id="inCopyText" disabled><i class="bi bi-clipboard"></i> Copy toàn bộ chữ</button>
+      </div>
+    </aside>
+  </div>
+</div></div></div>
+
+<!-- Modal: Cấu hình device -->
+<div class="modal fade" id="mCfg" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title" id="cfgTitle">Cấu hình Debug</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="cfAllow"><label class="form-check-label" for="cfAllow">Cấp quyền Debug (cho phép SSH kiểm tra / FIX có duyệt)</label></div>
+    <div class="row g-2">
+      <div class="col-6"><label class="form-label small mb-1">SSH user</label><input id="cfUser" class="form-control form-control-sm" placeholder="root / mobile"></div>
+      <div class="col-6"><label class="form-label small mb-1">SSH port</label><input id="cfPort" type="number" class="form-control form-control-sm" placeholder="22"></div>
+      <div class="col-12"><label class="form-label small mb-1">Đường dẫn SSH private key trên PC (không lưu mật khẩu)</label><input id="cfKey" class="form-control form-control-sm mono" placeholder="C:\Users\...\.ssh\dpm_debug_ed25519"></div>
+    </div>
+    <div class="small text-secondary mt-2" id="cfState"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-sm btn-info" id="cfSave">Lưu</button></div>
+</div></div></div>
+
+<!-- Modal: IP banned — thêm / lọc / lịch sử -->
+<div class="modal fade" id="mBip" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title" id="bipTitle">IP Banned</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="bipBodyM"></div>
+  <div class="modal-footer" id="bipFoot"></div>
+</div></div></div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/device-debug/assets/app.js?v=14"></script>
+</body>
+</html>

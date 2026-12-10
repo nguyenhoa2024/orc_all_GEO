@@ -51,3 +51,7 @@ Chạy `Vision.selftest()` một lần trên máy thật trước, vì API chụ
 - [docs/VISION_IMPLEMENTATION.md](docs/VISION_IMPLEMENTATION.md): kiến trúc, lý do chọn engine, hạn chế
 - [docs/VISION_PERFORMANCE_REPORT.md](docs/VISION_PERFORMANCE_REPORT.md): số đo thực tế
 - Audit server 3001: `C:\NODEJS\WEB-CONFIG\VISION_AUDIT.md`
+
+## Mẫu tích hợp vào server khác
+
+[integrations/device-debug/](integrations/device-debug/) là một server Express tối thiểu đã gắn sẵn menu **AI Device Debug** và bộ API (gửi lỗi, ảnh, OCR trả chữ + toạ độ, IP bị ban). Xem [README trong đó](integrations/device-debug/README.md) để chạy thử hoặc chép module sang server của bạn theo 5 bước.

@@ -1,0 +1,14 @@
+{
+  "name": "device-debug-host-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Host mẫu tối thiểu để tích hợp module AI Device Debug (menu + API + OCR)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "cookie-parser": "^1.4.6",
+    "express": "^4.19.2"
+  }
+}

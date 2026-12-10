@@ -1,0 +1,292 @@
+/* =============================================================================
+   stripe.css — Design System phong cách Stripe / Linear / Vercel (Enterprise SaaS)
+   Phủ lên toàn bộ UI (override Bootstrap + class cũ). KHÔNG đổi logic/HTML chức năng.
+   Nạp SAU admin.css để thắng cascade.
+   ========================================================================== */
+
+/* ----------------------------- TOKENS ----------------------------- */
+:root{
+  --s-primary:#635BFF; --s-primary-600:#524af0; --s-primary-700:#4338ca;
+  --s-primary-soft:rgba(99,91,255,.10); --s-primary-ring:rgba(99,91,255,.18);
+  --s-success:#00A66F; --s-success-soft:rgba(0,166,111,.12);
+  --s-warning:#F59E0B; --s-warning-soft:rgba(245,158,11,.14);
+  --s-danger:#EF4444;  --s-danger-soft:rgba(239,68,68,.12);
+
+  --s-bg:#F8FAFC; --s-card:#FFFFFF; --s-elev:#FFFFFF;
+  --s-border:#E5E7EB; --s-border-strong:#D8DCE3;
+  --s-text:#111827; --s-sub:#111827; --s-muted:#111827;
+  --s-hover:#F3F4F6; --s-active:#EEF0FF;
+
+  --s-r-card:16px; --s-r-btn:12px; --s-r-input:12px; --s-r-modal:20px; --s-r-pill:999px;
+  --s-sh-sm:0 1px 2px rgba(16,24,40,.05);
+  --s-sh:0 1px 3px rgba(16,24,40,.07), 0 1px 2px rgba(16,24,40,.04);
+  --s-sh-md:0 4px 14px rgba(16,24,40,.08);
+  --s-sh-lg:0 16px 40px rgba(16,24,40,.14);
+  --s-font:'Inter Variable','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --s-t:.16s cubic-bezier(.4,0,.2,1);
+}
+:root[data-bs-theme="dark"]{
+  --s-bg:#0A0D14; --s-card:#12161F; --s-elev:#161B26;
+  --s-border:#232A36; --s-border-strong:#2E3644;
+  --s-text:#E6EAF2; --s-sub:#95A1B5; --s-muted:#6B7688;
+  --s-hover:#1A2029; --s-active:#1c2140;
+  --s-primary-soft:rgba(99,91,255,.18);
+  --s-sh-sm:0 1px 2px rgba(0,0,0,.4);
+  --s-sh:0 1px 3px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.4);
+  --s-sh-md:0 6px 20px rgba(0,0,0,.5);
+  --s-sh-lg:0 20px 46px rgba(0,0,0,.6);
+}
+/* Chữ/icon màu xanh trên nền tối khó đọc -> đổi sang trắng cho rõ (giữ nguyên nút/nền/viền màu xanh) */
+:root[data-bs-theme="dark"] .text-info,
+:root[data-bs-theme="dark"] a,
+:root[data-bs-theme="dark"] .sidebar .nav-link.active,
+:root[data-bs-theme="dark"] .sidebar .nav-link.active i,
+:root[data-bs-theme="dark"] .cmdk-item .ci-ico,
+:root[data-bs-theme="dark"] .lv-info,
+:root[data-bs-theme="dark"] .reg-head i,
+:root[data-bs-theme="dark"] .reg-api-h i,
+:root[data-bs-theme="dark"] .reg-api-url{color:#fff}
+
+/* ----------------------------- BASE ----------------------------- */
+body{
+  background:var(--s-bg)!important; color:var(--s-text);
+  font-family:var(--s-font); font-size:14px; line-height:1.55;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+::selection{background:var(--s-primary-ring)}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--s-muted) 40%,transparent);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--s-muted) 60%,transparent)}
+a{color:var(--s-primary)}
+code{background:var(--s-hover);border:1px solid var(--s-border);color:var(--s-text);border-radius:6px;padding:1px 6px;font-size:12.5px}
+.text-secondary{color:var(--s-sub)!important}
+.text-info{color:var(--s-primary)!important}
+.text-success{color:var(--s-success)!important}
+.text-warning{color:var(--s-warning)!important}
+.text-danger{color:var(--s-danger)!important}
+
+/* --------------------------- LAYOUT --------------------------- */
+.sidebar{
+  width:248px; background:var(--s-card); border-right:1px solid var(--s-border);
+  box-shadow:none; backdrop-filter:none;
+}
+.sidebar .brand{
+  font-size:1.15rem; font-weight:700; letter-spacing:-.2px; padding:20px 20px 16px;
+  border-bottom:1px solid var(--s-border); color:var(--s-text); white-space:nowrap;
+}
+.sidebar .brand .text-info{color:var(--s-primary)!important}
+.sidebar .nav{padding:10px}
+.sidebar .nav-link{
+  color:var(--s-sub); padding:9px 12px; margin:2px 0; border-radius:10px; border-left:0;
+  font-weight:500; font-size:.9rem; display:flex; gap:10px; align-items:center; transition:var(--s-t);
+}
+.sidebar .nav-link i{font-size:1.05rem;color:var(--s-muted);transition:var(--s-t)}
+.sidebar .nav-link:hover{background:var(--s-hover);color:var(--s-text)}
+.sidebar .nav-link:hover i{color:var(--s-sub)}
+.sidebar .nav-link.active{
+  background:linear-gradient(90deg,var(--s-primary-soft),transparent);
+  color:var(--s-primary); font-weight:600; border-left:0; position:relative;
+}
+.sidebar .nav-link.active::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--s-primary)}
+.sidebar .nav-link.active i{color:var(--s-primary)}
+
+/* ---- THU GỌN MENU (nút ở thanh trên, chỉ áp cho màn hình lớn) ----
+   Thu lại còn dải icon; nhãn chữ ẩn đi, rê chuột vào icon vẫn hiện tooltip tên trang. */
+.sidebar{transition:width .18s ease}
+@media (min-width:768px){
+  body.side-collapsed .sidebar{width:66px}
+  body.side-collapsed .sidebar .nav-txt,
+  body.side-collapsed .sidebar .brand span{display:none}
+  body.side-collapsed .sidebar .nav-link{justify-content:center;padding-left:6px;padding-right:6px;gap:0}
+  body.side-collapsed .sidebar .nav-link i{font-size:1.18rem}
+  body.side-collapsed .sidebar .brand{padding-left:0;padding-right:0;text-align:center;font-size:1.35rem}
+  body.side-collapsed .sidebar #logoutBtn{margin-left:10px;margin-right:10px;padding-left:0;padding-right:0}
+}
+.topbar{
+  background:color-mix(in srgb,var(--s-card) 82%,transparent); backdrop-filter:saturate(1.4) blur(8px);
+  border-bottom:1px solid var(--s-border); padding:12px 22px; box-shadow:none;
+}
+.topbar h5{font-weight:600;letter-spacing:-.2px;font-size:1.05rem}
+#content{padding:22px 24px!important}
+
+/* --------------------------- BUTTONS --------------------------- */
+.btn{
+  border-radius:var(--s-r-btn); font-weight:600; font-size:.875rem; letter-spacing:-.1px;
+  border:1px solid transparent; transition:var(--s-t); box-shadow:none; padding:.5rem .9rem;
+}
+.btn:active{transform:translateY(.5px)}
+.btn-sm{border-radius:10px;padding:.32rem .7rem;font-size:.82rem}
+.btn-lg{border-radius:14px}
+.btn.icon,.btn-sm.icon{padding:.34rem .5rem;border-radius:9px}
+
+.btn-info,.btn-primary{background:var(--s-primary);border-color:var(--s-primary);color:#fff;box-shadow:0 1px 2px rgba(99,91,255,.35)}
+.btn-info:hover,.btn-primary:hover{background:var(--s-primary-600);border-color:var(--s-primary-600);color:#fff}
+.btn-success{background:var(--s-success);border-color:var(--s-success);color:#fff}
+.btn-success:hover{filter:brightness(.95);color:#fff}
+.btn-warning{background:var(--s-warning);border-color:var(--s-warning);color:#3a2a00}
+.btn-danger{background:var(--s-danger);border-color:var(--s-danger);color:#fff}
+.btn-danger:hover{filter:brightness(.95);color:#fff}
+.btn-secondary{background:var(--s-hover);border-color:var(--s-border);color:var(--s-text)}
+.btn-secondary:hover{background:var(--s-border);color:var(--s-text)}
+
+/* Outline -> Stripe "secondary" clean */
+.btn-outline-secondary{background:var(--s-card);border-color:var(--s-border);color:var(--s-sub)}
+.btn-outline-secondary:hover{background:var(--s-hover);border-color:var(--s-border-strong);color:var(--s-text)}
+.btn-outline-info,.btn-outline-primary{background:var(--s-card);border-color:var(--s-border);color:var(--s-primary)}
+.btn-outline-info:hover,.btn-outline-primary:hover{background:var(--s-primary-soft);border-color:var(--s-primary);color:var(--s-primary)}
+.btn-outline-success{background:var(--s-card);border-color:var(--s-border);color:var(--s-success)}
+.btn-outline-success:hover{background:var(--s-success-soft);border-color:var(--s-success)}
+.btn-outline-warning{background:var(--s-card);border-color:var(--s-border);color:var(--s-warning)}
+.btn-outline-warning:hover{background:var(--s-warning-soft);border-color:var(--s-warning)}
+.btn-outline-danger{background:var(--s-card);border-color:var(--s-border);color:var(--s-danger)}
+.btn-outline-danger:hover{background:var(--s-danger-soft);border-color:var(--s-danger)}
+.btn-outline-light{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
+.btn-group .btn{box-shadow:none}
+
+/* --------------------------- CARDS --------------------------- */
+.glass,.card-glass,.stat{
+  background:var(--s-card)!important; border:1px solid var(--s-border)!important;
+  border-radius:var(--s-r-card); box-shadow:var(--s-sh); backdrop-filter:none!important;
+}
+.stat{padding:18px;transition:var(--s-t)}
+.stat:hover{box-shadow:var(--s-sh-md);transform:none;border-color:var(--s-border-strong)!important}
+.stat .lbl{color:var(--s-sub);font-size:.72rem;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.stat .val{font-size:1.7rem;font-weight:700;letter-spacing:-.5px;color:var(--s-text)}
+.stat i{opacity:.9}
+
+/* --------------------------- TABLES --------------------------- */
+.table{color:var(--s-text)}
+.table>:not(caption)>*>*{background:transparent;color:var(--s-text)!important;border-color:var(--s-border)!important;padding:.7rem .85rem}
+.table thead th{
+  color:var(--s-sub)!important;font-size:.72rem;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+  border-bottom:1px solid var(--s-border)!important;background:transparent;
+}
+.table.tbl-sticky thead th,.tbl-sticky thead th{background:var(--s-card)!important;position:sticky;top:0;z-index:2}
+.table-hover>tbody>tr:hover>*{background:var(--s-hover)!important}
+.table td,.table th{border-top:0}
+.card-glass .table{margin:0}
+
+/* --------------------------- FORMS --------------------------- */
+.form-control,.form-select{
+  background:var(--s-card);border:1px solid var(--s-border);color:var(--s-text);
+  border-radius:var(--s-r-input);font-size:.9rem;padding:.5rem .75rem;transition:var(--s-t);box-shadow:var(--s-sh-sm);
+}
+.form-control::placeholder{color:var(--s-muted)}
+.form-control:focus,.form-select:focus{
+  background:var(--s-card);color:var(--s-text);border-color:var(--s-primary);
+  box-shadow:0 0 0 3px var(--s-primary-ring);
+}
+.form-label{font-size:.8rem;font-weight:600;color:var(--s-sub);margin-bottom:.3rem}
+.input-group>.btn{border-radius:0 var(--s-r-input) var(--s-r-input) 0}
+.input-group>.form-control{border-radius:var(--s-r-input) 0 0 var(--s-r-input)}
+.form-switch .form-check-input:checked{background-color:var(--s-primary);border-color:var(--s-primary)}
+.form-check-input:focus{border-color:var(--s-primary);box-shadow:0 0 0 3px var(--s-primary-ring)}
+
+/* --------------------------- MODALS --------------------------- */
+.modal-content{
+  background:var(--s-elev);border:1px solid var(--s-border);border-radius:var(--s-r-modal);
+  box-shadow:var(--s-sh-lg);color:var(--s-text);
+}
+.modal-header,.modal-footer{border-color:var(--s-border)}
+.modal-header{padding:18px 22px}
+.modal-body{padding:20px 22px}
+.modal-title{font-weight:700;letter-spacing:-.2px}
+.modal.fade .modal-dialog{transition:transform .2s cubic-bezier(.4,0,.2,1),opacity .2s;transform:translateY(8px) scale(.99)}
+.modal.show .modal-dialog{transform:none}
+.modal-backdrop.show{opacity:.42;backdrop-filter:blur(2px)}
+
+/* --------------------------- BADGES / DOTS --------------------------- */
+.badge{border-radius:var(--s-r-pill);font-weight:600;padding:.32em .7em;font-size:.72rem}
+.badge-on{background:var(--s-success-soft);color:var(--s-success);border:1px solid color-mix(in srgb,var(--s-success) 30%,transparent)}
+.badge-off{background:var(--s-hover);color:var(--s-sub);border:1px solid var(--s-border)}
+.dot{width:8px;height:8px}
+.dot-on{background:var(--s-success);box-shadow:0 0 0 3px var(--s-success-soft)}
+.dot-off{background:var(--s-muted)}
+
+/* --------------------------- TOAST --------------------------- */
+.toast{border-radius:14px;box-shadow:var(--s-sh-lg);border:1px solid var(--s-border);font-weight:500}
+.toast.text-bg-primary{background:var(--s-primary)!important}
+.toast.text-bg-success{background:var(--s-success)!important}
+.toast.text-bg-danger{background:var(--s-danger)!important}
+.toast.text-bg-warning{background:var(--s-warning)!important;color:#3a2a00!important}
+
+/* --------------------------- LOGIN --------------------------- */
+.login-wrap{background:
+  radial-gradient(900px 500px at 15% -10%,var(--s-primary-soft),transparent 60%),
+  var(--s-bg)}
+#loginForm{background:var(--s-card)!important;border:1px solid var(--s-border)!important;border-radius:20px;box-shadow:var(--s-sh-lg);backdrop-filter:none!important}
+#loginForm h4{font-weight:700;letter-spacing:-.3px}
+#loginForm .text-info{color:var(--s-primary)!important}
+
+/* --------------------------- STATES --------------------------- */
+.state-box{color:var(--s-muted)}
+.state-box .state-title{color:var(--s-sub)}
+.skeleton{background:linear-gradient(90deg,var(--s-hover),color-mix(in srgb,var(--s-hover) 60%,var(--s-border)),var(--s-hover));background-size:200% 100%}
+.spinner-border{color:var(--s-primary)}
+
+/* --------------------------- MISC --------------------------- */
+.alert{border-radius:14px;border:1px solid var(--s-border)}
+.alert-danger{background:var(--s-danger-soft);color:var(--s-danger);border-color:color-mix(in srgb,var(--s-danger) 30%,transparent)}
+.alert-secondary{background:var(--s-hover);color:var(--s-sub);border-color:var(--s-border)}
+.log-line{border-color:var(--s-border)}
+.mono{font-family:'SFMono-Regular',ui-monospace,Consolas,monospace}
+.fade-in{animation:s-fi .2s ease}
+@keyframes s-fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Fade/scale nhẹ cho card khi vào */
+.card-glass,.stat{animation:s-fi .22s ease}
+
+/* Responsive giữ nguyên hành vi sidebar mobile */
+@media (max-width:767px){ .sidebar{box-shadow:var(--s-sh-lg)} }
+
+/* --------------------------- GLOBAL SEARCH / COMMAND PALETTE --------------------------- */
+.s-search-btn{
+  display:flex;align-items:center;gap:8px;min-width:200px;max-width:340px;
+  background:var(--s-bg);border:1px solid var(--s-border);border-radius:var(--s-r-input);
+  color:var(--s-muted);padding:7px 10px;font-size:.85rem;cursor:pointer;transition:var(--s-t);
+}
+.s-search-btn:hover{border-color:var(--s-border-strong);background:var(--s-card)}
+.s-search-btn .s-search-txt{flex:1;text-align:left}
+.s-kbd{background:var(--s-card);border:1px solid var(--s-border);border-bottom-width:2px;border-radius:6px;
+  font-size:.68rem;padding:1px 6px;color:var(--s-sub);font-family:var(--s-font)}
+@media (max-width:575px){ .s-search-btn .s-search-txt,.s-search-btn .s-kbd{display:none} .s-search-btn{min-width:0} }
+
+.cmdk-overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);backdrop-filter:blur(3px);z-index:1080;display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;animation:s-fi .12s ease}
+.cmdk{width:min(92vw,560px);background:var(--s-elev);border:1px solid var(--s-border);border-radius:16px;box-shadow:var(--s-sh-lg);overflow:hidden}
+.cmdk-input{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--s-border)}
+.cmdk-input i{color:var(--s-muted);font-size:1.1rem}
+.cmdk-input input{flex:1;border:0;outline:0;background:transparent;color:var(--s-text);font-size:1rem;font-family:var(--s-font)}
+.cmdk-list{max-height:52vh;overflow:auto;padding:8px}
+.cmdk-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--s-text)}
+.cmdk-item .ci-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--s-hover);color:var(--s-primary);flex:none}
+.cmdk-item .ci-sub{color:var(--s-muted);font-size:.78rem}
+.cmdk-item.active,.cmdk-item:hover{background:var(--s-primary-soft)}
+.cmdk-group{font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:var(--s-muted);font-weight:600;padding:10px 12px 4px}
+.cmdk-empty{padding:26px;text-align:center;color:var(--s-muted)}
+
+/* --------------------------- API DOCS -> đồng bộ accent Stripe --------------------------- */
+.apidocs{--accent:#635BFF!important;--accent2:#7c5cff!important;font-family:var(--s-font)}
+:root[data-bs-theme="light"] .apidocs{--accent:#635BFF!important;--accent2:#7c3aed!important}
+
+/* --------------------------- API DOCS · Overview + DOC badge --------------------------- */
+.apidocs .m-doc{background:var(--s-primary);color:#fff}
+.apidocs .ad-ov-table td{padding:.55rem .7rem;border-color:var(--s-border)!important}
+.apidocs .ad-ov-table tr.ov-grp td{background:var(--s-hover);color:var(--s-sub);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.apidocs .ad-ov-table tr[data-goto]:hover td{background:var(--s-primary-soft)!important}
+.apidocs .ov-key .ad-key{max-width:520px}
+
+/* --------------------------- LOGS · level badges (Nhật ký) --------------------------- */
+.lv-badge{display:inline-block;min-width:56px;text-align:center;font-size:.68rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.4px;padding:.22em .5em;border-radius:var(--s-r-pill);border:1px solid transparent}
+.lv-info{background:var(--s-primary-soft);color:var(--s-primary);border-color:color-mix(in srgb,var(--s-primary) 25%,transparent)}
+.lv-warn{background:var(--s-warning-soft);color:var(--s-warning);border-color:color-mix(in srgb,var(--s-warning) 30%,transparent)}
+.lv-error{background:var(--s-danger-soft);color:var(--s-danger);border-color:color-mix(in srgb,var(--s-danger) 30%,transparent)}
+/* dòng error/warn nổi bật nhẹ */
+.ad-none{}
+
+/* --------------------------- Ô bấm-để-copy (bảng Thiết bị) --------------------------- */
+.copyable{cursor:pointer;border-radius:6px;padding:1px 4px;margin:-1px -4px;transition:background .12s,color .12s;display:inline-block}
+.copyable:hover{background:var(--s-primary-soft);color:var(--s-primary)}
+.copyable:hover .text-secondary,.copyable:hover i{color:var(--s-primary)!important}
+.copyable.copied{background:var(--s-success-soft);color:var(--s-success)}
+.copyable.copied::after{content:" ✓"}

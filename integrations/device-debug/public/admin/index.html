@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard</title>
+<script>try { document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('admin_theme') || 'light'); } catch (e) {}</script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<!-- Module lấy MỌI thẻ <link href="/static/css/..."> của file này để trang /device-debug/ cùng giao diện -->
+<link href="/static/css/admin.css?v=1" rel="stylesheet">
+<link href="/static/css/stripe.css?v=1" rel="stylesheet">
+</head><body>
+<div id="appView"><div class="d-flex">
+  <!-- Module copy NGUYÊN khối aside.sidebar ngay bên dưới sang trang /device-debug/.
+       Mục có data-page="x" được đổi thành link /admin/x; mục menu của module là thẻ <a href="/device-debug/"> bên dưới. -->
+  <aside class="sidebar glass">
+    <div class="brand" id="brandHome"><i class="bi bi-broadcast text-info"></i> <span>Host mẫu</span></div>
+    <nav class="nav flex-column" id="menu">
+      <a class="nav-link active" data-page="dashboard" title="Dashboard"><i class="bi bi-speedometer2"></i> <span class="nav-txt">Dashboard</span></a>
+      <!-- ▼▼ BƯỚC 5: 1 dòng menu của module ▼▼ -->
+      <a class="nav-link" href="/device-debug/" title="AI Device Debug"><i class="bi bi-bug"></i> <span class="nav-txt">AI Device Debug</span></a>
+      <!-- ▲▲ -->
+    </nav>
+    <button id="logoutBtn" class="btn btn-outline-danger btn-sm mt-auto m-3" title="Đăng xuất"><i class="bi bi-box-arrow-right"></i> <span class="nav-txt">Đăng xuất</span></button>
+  </aside>
+  <main class="main flex-grow-1">
+    <div class="topbar glass d-flex align-items-center gap-3"><h5 class="m-0">Dashboard</h5></div>
+    <div class="p-3">
+      <div class="card card-body">Đây là trang Dashboard của host mẫu. Bấm <a href="/device-debug/">AI Device Debug</a> ở menu để mở module.</div>
+    </div>
+  </main>
+</div></div>
+<script>
+const csrf = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/) || [])[1] || '');
+document.getElementById('logoutBtn').onclick = async () => { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'x-csrf-token': csrf() } }); location.href = '/'; };
+</script>
+</body></html>
