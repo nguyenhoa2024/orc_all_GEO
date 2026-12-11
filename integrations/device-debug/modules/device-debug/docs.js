@@ -134,7 +134,7 @@ function register() {
         'OCR a stored debug image, multi-language. Each line has original-image pixel box (x, y, w, h) and centre cx, cy for tapping. roi=x1,y1,x2,y2 reads only that region. Results are cached; refresh=1 to re-read.'),
       pathParams: [{ name: 'imageId', example: '2e3d3a7c-...', desc: T('imageId (lấy từ chi tiết sự kiện / danh sách ảnh)', 'imageId from event detail / image list') }],
       query: [
-        { name: 'lang', required: false, example: 'vi', desc: T('auto | vi | en | zh | ja | ko | th | ru | ar | hi | el (mặc định auto; chọn đúng ngôn ngữ sẽ nhanh và chuẩn hơn)', 'auto | vi | en | zh | ja | ko | th | ru | ar | hi | el') },
+        { name: 'lang', required: false, example: 'vi', desc: T('auto | vi | en | zh | ja | ko | th | ru | ar | hi | el | uk | he | km | lo | my | bn | ta | te | si | ka | hy | am | gu | pa | kn | ml (mặc định auto; chọn đúng ngôn ngữ sẽ nhanh và chuẩn hơn)', 'auto | vi | en | zh | ja | ko | th | ru | ar | hi | el | uk | he | km | lo | my | bn | ta | te | si | ka | hy | am | gu | pa | kn | ml') },
         { name: 'roi', required: false, example: '30,740,720,830', desc: T('Vùng cần đọc x1,y1,x2,y2', 'Region x1,y1,x2,y2') },
         { name: 'refresh', required: false, example: '1', desc: T('1 = bỏ kết quả đã lưu, đọc lại', '1 = ignore cache') },
       ],
@@ -154,7 +154,7 @@ function register() {
         + 'Send base64 JSON with Content-Type application/vnd.dpm-debug+json, or raw image bytes (image/png | image/jpeg) with lang/roi/find in the query.'),
       headers: [H_IMG],
       query: [
-        { name: 'lang', required: false, example: 'vi', desc: T('vi | en | auto | zh | ja | ko | th | ru | ar | hi | el (mặc định vi — nhanh nhất cho màn tiếng Việt/Anh; màn Hàn/Thái/Nga dùng auto hoặc đúng mã)', 'vi | en | auto | zh | ja | ko | th | ru | ar | hi | el (default vi)') },
+        { name: 'lang', required: false, example: 'vi', desc: T('vi | en | auto | zh | ja | ko | th | ru | ar | hi | el | uk | he | km | lo | my | bn | ta | te | si | ka | hy | am | gu | pa | kn | ml (mặc định vi — nhanh nhất cho màn tiếng Việt/Anh; màn Hàn/Thái/Nga dùng auto hoặc đúng mã)', 'vi | en | auto | zh | ja | ko | th | ru | ar | hi | el | uk | he | km | lo | my | bn | ta | te | si | ka | hy | am | gu | pa | kn | ml (default vi)') },
         { name: 'roi', required: false, example: '30,740,720,830', desc: T('Chỉ đọc vùng x1,y1,x2,y2 (khi gửi bytes thô)', 'Region x1,y1,x2,y2 (raw-bytes mode)') },
         { name: 'find', required: false, example: 'Tiếp tục', desc: T('Tìm dòng chứa chữ này (khi gửi bytes thô)', 'Find lines containing this text (raw-bytes mode)') },
       ],
@@ -181,7 +181,7 @@ function register() {
         'The server captures the device screen via XTouch (PNG) and OCRs it. Returns text + BOX + CENTRE in screen pixels. roi / find as in OCR. Nothing is stored.'),
       pathParams: [{ name: 'deviceId', example: '49', desc: T('ID thiết bị', 'Device ID') }],
       query: [
-        { name: 'lang', required: false, example: 'vi', desc: T('vi | en | auto | zh | ja | ko | th | ru | ar | hi | el (mặc định vi)', 'Language (default vi)') },
+        { name: 'lang', required: false, example: 'vi', desc: T('vi | en | auto | zh | ja | ko | th | ru | ar | hi | el | uk | he | km | lo | my | bn | ta | te | si | ka | hy | am | gu | pa | kn | ml (mặc định vi)', 'Language (default vi)') },
         { name: 'roi', required: false, example: '0,600,750,1000', desc: T('Vùng x1,y1,x2,y2', 'Region x1,y1,x2,y2') },
         { name: 'find', required: false, example: 'Đăng nhập', desc: T('Chữ cần tìm -> matches, found, first', 'Text to find') },
       ],

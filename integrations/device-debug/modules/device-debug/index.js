@@ -221,7 +221,7 @@ function buildRouter() {
     } catch (e) { res.status(e.status || 500).json({ ok: false, error: e.message }); }
   });
 
-  // Đọc chữ (OCR) trong ảnh debug: ?lang=auto|vi|en|zh|ja|ko|th|ru|ar|hi|el &roi=x1,y1,x2,y2 (chỉ đọc vùng) &refresh=1 (bỏ cache).
+  // Đọc chữ (OCR) trong ảnh debug: ?lang=auto|vi|en|zh|ja|ko|th|ru|ar|hi|el|uk|he|km|lo|my|bn|ta|te|si|ka|hy|am|gu|pa|kn|ml &roi=x1,y1,x2,y2 (chỉ đọc vùng) &refresh=1 (bỏ cache).
   r.get('/image/:imageId/ocr', h(async (req) => ({ ocr: await svc.ocrImage(req.params.imageId, { lang: req.query.lang, roi: req.query.roi, refresh: req.query.refresh === '1' || req.query.refresh === 'true' }) })));
 
   r.get('/sessions', h(async (req) => ({ sessions: await svc.listSessions(req.query || {}) })));

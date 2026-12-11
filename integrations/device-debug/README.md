@@ -102,6 +102,8 @@ Khởi động lại server sau khi sửa module.
 |---|---|---|
 | `DEVICE_DEBUG_OCR_URL` | `http://127.0.0.1:3011/api/v1/vision` | Địa chỉ server OCR |
 | `DEVICE_DEBUG_OCR_KEY` | trống | Key khi server OCR bật `VISION_AUTH` |
+| `DEVICE_DEBUG_OCR_FALLBACK_URL` | 3011 cùng máy khi server chính ở máy khác | Server OCR dự phòng: dùng khi server chính không kết nối được trong 3 giây (để trống = tắt) |
+| `DEVICE_DEBUG_OCR_FALLBACK_KEY` | trống | Key của server OCR dự phòng |
 | `DEVICE_DEBUG_UPLOAD_DIR` | `<gốc>/uploads/device-debug` | Nơi lưu ảnh debug (tự có `.gitignore`) |
 
 Server OCR không chạy thì trên Windows module dùng OCR có sẵn của hệ điều hành (kém hơn, tiếng Việt mất dấu).
